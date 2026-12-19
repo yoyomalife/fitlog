@@ -45,10 +45,13 @@
   body { margin: 0; }
   .viz-root {
     min-height: 100vh; background: var(--surface-0); color: var(--text-primary);
-    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+    font: 15px/1.5 "A2z", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
     padding: 32px clamp(16px, 4vw, 48px);
   }
   header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  @font-face { font-family: 'A2z'; font-weight: 400; font-display: swap; src: url('fonts/A2z-Regular.woff2') format('woff2'); }
+  @font-face { font-family: 'A2z'; font-weight: 500; font-display: swap; src: url('fonts/A2z-Medium.woff2') format('woff2'); }
+  @font-face { font-family: 'A2z'; font-weight: 700; font-display: swap; src: url('fonts/A2z-Bold.woff2') format('woff2'); }
   @font-face { font-family: 'A2z'; font-weight: 600; font-display: swap; src: url('fonts/A2z-SemiBold.woff2') format('woff2'); }
   @font-face { font-family: 'A2z'; font-weight: 800; font-display: swap; src: url('fonts/A2z-ExtraBold.woff2') format('woff2'); }
   h1 { font-size: 22px; margin: 0; letter-spacing: -0.02em; font-family: 'A2z', -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif; }
@@ -120,7 +123,9 @@
   .group .gname { flex: 0 0 104px; font-size: 12px; color: var(--text-secondary); padding-top: 7px; display: flex; align-items: center; gap: 6px; }
   .group .chips { display: flex; gap: 6px; flex-wrap: wrap; }
   .dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; flex: none; }
-  .row2 { display: grid; gap: 12px; margin-top: 12px; }
+  .row2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+  .row2 > *, .card { min-width: 0; }
+  .cscroll { max-width: 100%; }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-secondary); margin: 4px 0 8px; }
   tr.cat td { background: var(--grid); font-weight: 600; font-size: 12px; color: var(--text-secondary); border-bottom: 0; padding-top: 9px; }
   td.num, th.num { text-align: right; }
@@ -290,6 +295,7 @@ const extTip = (build) => ({ chart, tooltip }) => { // 색을 쓸 수 있는 HTM
   el.style.left = Math.max(0, Math.min(box.clientWidth - w, tooltip.caretX - w / 2)) + 'px';
   el.style.top = Math.max(0, tooltip.caretY - h - 14) + 'px';
 };
+Chart.defaults.font.family = '"A2z", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif';
 let chart, showTable = true, balCharts = [];
 const destroyCharts = () => { window.WFMuscle?.heatDispose(); chart?.destroy(); chart = null; balCharts.forEach((c) => c.destroy()); balCharts = []; };
 function render() {
@@ -824,6 +830,7 @@ function openMuscle(name) {
 if (m3open && view === 'growth') window.addEventListener('DOMContentLoaded', () => openMuscle(current));
 
 render();
+Promise.all(['400', '500', '600', '700', '800'].map((w) => document.fonts.load(`${w} 13px A2z`))).then(() => render()).catch(() => {}); // 폰트 로드 뒤 차트 글자 다시 그림
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
 </script>
 
