@@ -163,9 +163,9 @@
     const list = (ids, cls, col_) => ids.map((id) => `<li><i class="m3-sw" style="background:${col_}"></i>${esc(labelOf(id))}${geoms.get(id)?.meta.kind === 'patch' ? ' <span class="muted">(근사)</span>' : ''}</li>`).join('');
     side.innerHTML = info
       ? `<h3>주동근</h3><ul>${list(info.primary, 'p', col.primary)}</ul>${info.secondary.length ? `<h3>보조근</h3><ul>${list(info.secondary, 's', col.secondary)}</ul>` : ''}
-         <div class="m3-note">드래그로 회전, 휠·핀치로 확대, 근육을 누르면 이름이 보여요. 일반 운동학 기준의 분류이고 운동 방법에 따라 달라질 수 있어요.</div>`
-      : `<div class="m3-note">이 운동은 근육 정보가 아직 없어요. <code>muscles.json</code>에 추가해 주세요.</div>`;
-    side.insertAdjacentHTML('beforeend', `<div class="m3-note">모델: BodyParts3D, © The Database Center for Life Science, CC Attribution 4.0 International (변환·단순화). 광배근·복직근은 BodyParts3D에 없어 피부 위 근사 영역으로 표시.</div>`);
+         <div class="m3-note">드래그로 회전, 근육을 누르면 이름이 보여요.</div>`
+      : `<div class="m3-note">근육 정보 없음</div>`;
+    side.insertAdjacentHTML('beforeend', `<div class="m3-note">모델 BodyParts3D, CC BY 4.0. 광배근·복직근은 근사 영역</div>`);
   }
   function close() { dlgViewer?.dispose(); dlgViewer = null; dlg?.remove(); dlg = null; }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && dlg) { close(); window.WF_onMuscleClose?.(); } });

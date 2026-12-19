@@ -137,6 +137,7 @@
   .day .dn { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
   .day.today .dn { color: var(--surface-1); background: var(--accent); border-radius: 999px; width: 20px; height: 20px; display: grid; place-items: center; }
   .day.has { cursor: pointer; background: var(--series-1-soft); }
+  .day.future { background: rgba(242, 166, 0, 0.16); border-color: rgba(242, 166, 0, 0.45); }
   .day.has:hover, .day.has:focus-visible { border-color: var(--text-secondary); outline: none; }
   .day.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
   .day .dk { font-weight: 600; font-size: 12px; }
@@ -164,7 +165,7 @@
 <div class="viz-root">
   <header>
     <h1><span class="slogan">득근득근,</span> <span class="brand">✨핏로그✨</span></h1>
-    <span class="muted" id="meta"></span>
+    <span class="blue" id="meta" style="font-size:13px"></span>
   </header>
   <div class="tabs" id="tabs" role="tablist"></div>
   <button class="chip ftoggle" id="ftoggle" aria-controls="filters" aria-expanded="false"></button>
@@ -232,8 +233,9 @@ for (const pts of byEx.values()) {
 }
 const exList = [...byEx.entries()].filter(([, p]) => p.length >= 2).sort((a, b) => b[1].length - a[1].length);
 
-document.getElementById('meta').textContent =
-  `기록 ${D.sessions.length}회, ${fmtD(D.sessions[0].date)} ~ ${fmtD(D.sessions.at(-1).date)}, 총무게 / 원판 무게 함께 표기`;
+const doneS = D.sessions.filter((s) => s.exercises.some((e) => e.sets.some((x) => x.reps != null || x.secs != null))); // 기록 있는 세션
+const lastDone = doneS.at(-1).date;
+document.getElementById('meta').textContent = `기록 ${doneS.length}회, ${fmtD(doneS[0].date)} ~ ${fmtD(lastDone)}`;
 
 const CATS = D.categoryOrder || ['하체', '둔근/햄스트링', '등', '가슴', '어깨', '팔', '코어', '전신/유산소', '기타'];
 const catColor = (c) => css(c === '기타' ? '--c-other' : `--c${CATS.indexOf(c) + 1}`);
@@ -343,11 +345,11 @@ function renderGrowth() {
         <div class="sub">PT ${pts.filter((p) => p.kind === 'PT').length}, 자유 ${pts.filter((p) => p.kind === '자유').length}</div></div>
       <div class="card tile"><div class="label">무게 갱신</div>
         <div class="value blue">${prCount}번</div>
-        <div class="sub">이전 최고보다 무거웠던 날</div>${note(nEstW)}</div>
+        ${note(nEstW)}</div>
     </div>
     <div class="card">
       <div class="chart-head">
-        <h2>${current}, 세션별 최고 무게 <span class="muted">${last.equipment === 'asis' ? EQ.asis : `왼쪽 총무게, 오른쪽 ${PLATE_LABEL[last.equipment]} (${EQ[last.equipment]})`}</span></h2>
+        <h2>${current}, 세션별 최고 무게 <span class="muted">${last.equipment === 'asis' ? '' : `총무게 / ${PLATE_LABEL[last.equipment]}`}</span></h2>
         <div class="key"><span><i class="fill"></i>PT</span><span><i></i>자유운동</span>${pts.some((p) => p.est) ? '<span><i class="est"></i>추정 포함 (점선)</span>' : ''}
           <button class="toggle" id="tbl">${showTable ? '표 숨기기' : '표로 보기'}</button></div>
       </div>
@@ -470,24 +472,24 @@ function renderBalance() {
 
   app.innerHTML = `
     <div class="filters" style="margin-top:16px">${PERIODS.map(([k]) => `<button class="chip" data-p="${k}" aria-pressed="${k === period}">${k === '전체' ? '전체' : '최근 ' + k}</button>`).join('')}
-      <span class="muted" style="align-self:center;margin-left:4px">기준일 ${fmtD(D.sessions.at(-1).date)} (마지막 기록)</span></div>
+      <span class="blue" style="align-self:center;margin-left:4px;font-size:13px">기준 ${fmtD(lastDone)}</span></div>
     <div class="tiles">
       <div class="card tile"><div class="label">총 세트</div><div class="value">${total}</div><div class="sub">운동한 날 ${days.size}일</div></div>
       <div class="card tile"><div class="label">가장 많이 한 부위</div><div class="value">${esc(most)}</div><div class="sub">${catSets[most]}세트, ${pct(most)}%</div></div>
       <div class="card tile"><div class="label">가장 적게 한 부위</div><div class="value">${esc(least)}</div><div class="sub">${catSets[least]}세트, ${pct(least)}%</div></div>
     </div>
     <div class="row2">
-      <div class="card"><div class="chart-head"><h2>근육별 자극 <span class="muted">3D 히트맵</span></h2><span class="muted">주동근 1세트 = 1점, 보조근 = 0.5점, 연속/콤보 운동 제외</span></div>
+      <div class="card"><div class="chart-head"><h2>근육별 자극</h2></div>
         <div class="m3-body"><div class="m3-view" id="heat"></div><div class="m3-side" id="heatlist"></div></div></div>
-      <div class="card"><div class="chart-head"><h2>부위별 세트 수</h2><span class="muted">연속/콤보 운동은 구성 부위마다 세트를 셈</span></div>
+      <div class="card"><div class="chart-head"><h2>부위별 세트 수</h2></div>
         <div class="chart-box" style="height:${60 + shown.length * 38}px"><canvas id="b1" role="img" aria-label="부위별 세트 수"></canvas></div></div>
       <div class="card"><div class="chart-head"><h2>월별 부위 구성</h2></div>
         <div class="legend">${shown.map((c) => `<span><i class="dot" style="background:${catColor(c)}"></i> ${esc(c)}</span>`).join('')}</div>
         <div class="cscroll"><div class="chart-box" style="height:320px;--minw:${months.size * 34 + 80}px"><canvas id="b2" role="img" aria-label="월별 부위별 세트 수"></canvas></div></div></div>
-      <div class="card"><div class="chart-head"><h2>운동별 세트 수</h2><span class="muted">부위별, 가나다순</span></div>
+      <div class="card"><div class="chart-head"><h2>운동별 세트 수</h2></div>
         <table><thead><tr><th>운동</th><th class="num">세트</th><th>부위 내 비중</th><th>마지막</th></tr></thead><tbody>
-        ${shown.map((c) => {
-          const list = [...exSets.entries()].filter(([, x]) => x.cat === c).sort((a, b) => ko(a[0], b[0]));
+        ${shown.slice().sort((a, b) => catSets[b] - catSets[a]).map((c) => {
+          const list = [...exSets.entries()].filter(([, x]) => x.cat === c).sort((a, b) => b[1].n - a[1].n || ko(a[0], b[0])); // 비중 순
           if (!list.length) return '';
           const sum = list.reduce((a, [, x]) => a + x.n, 0);
           return `<tr class="cat"><td colspan="4"><i class="dot" style="background:${catColor(c)}"></i> ${esc(c)}, ${sum}세트</td></tr>` +
@@ -503,7 +505,7 @@ function renderBalance() {
     const mx = Math.max(1, ...Object.values(mscore)), vals = new Map(ids.map((id) => [id, (mscore[id] || 0) / mx]));
     const ranked = ids.slice().sort((a, b) => (mscore[b] || 0) - (mscore[a] || 0));
     document.getElementById('heatlist').innerHTML = `<button class="chip htoggle" id="htoggle" aria-controls="hbody" aria-expanded="false"><span>근육별 점수 순위</span><span aria-hidden="true">▾</span></button><div id="hbody"><h3>점수 순</h3><ul>${ranked.map((id) => `<li><i class="m3-sw" style="background:${(mscore[id] || 0) ? css('--c8') : css('--grid')};opacity:${(mscore[id] || 0) ? 0.35 + 0.65 * vals.get(id) : 1}"></i><span style="flex:1">${esc(labels[id])}${id === 'lat' || id === 'abs' ? ' <span class="muted">(근사)</span>' : ''}</span><span class="muted">${Math.round((mscore[id] || 0) * 10) / 10}</span></li>`).join('')}</ul>
-      <div class="m3-note">색이 진할수록 이 기간에 많이 쓴 근육이에요. 모델: BodyParts3D, CC BY 4.0 (변환·단순화).</div></div>`;
+      <div class="m3-note">주동근 1점, 보조근 0.5점 / 모델 BodyParts3D CC BY 4.0</div></div>`;
     document.getElementById('htoggle').onclick = (e) => { const o = document.getElementById('hbody').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', o); };
     const mountHeat = () => window.WFMuscle.heat(document.getElementById('heat'), vals, css);
     if (window.WFMuscle) mountHeat(); else window.addEventListener('load', () => view === 'balance' && mountHeat(), { once: true });
@@ -611,20 +613,20 @@ function renderReport() {
       ${mode !== 'week' ? '' : `<select id="psel" class="chip" aria-label="기간 선택">${avail.map((k) => `<option value="${k}" ${k === curK ? 'selected' : ''}>${range(k)}${k === latestK ? ' (최근)' : ''}</option>`).join('')}</select>
       <button class="chip" id="pprev" ${B.has(prvK) || avail.some((k) => k < curK) ? '' : 'disabled'} aria-label="이전 기간">◀</button>
       <button class="chip" id="pnext" ${avail.some((k) => k > curK) ? '' : 'disabled'} aria-label="다음 기간">▶</button>`}
-      <span class="muted" style="align-self:center;margin-left:4px">${range(curK)} vs 지난 ${unit} ${range(prvK)}${curK === latestK && mode !== 'week' ? `, ${fmtD(D.sessions.at(-1).date)}까지 기록` : ''}</span></div>
+      <span class="blue" style="align-self:center;margin-left:4px;font-size:13px">${range(curK)}</span></div>
     <div class="tiles">
       <div class="card tile"><div class="label">운동한 날</div><div class="value">${cur.days.size}일</div><div class="sub">${delta(cur.days.size, prv.days.size, (x) => x + '일')} (지난 ${unit} ${prv.days.size}일)</div></div>
       <div class="card tile"><div class="label">총 세트</div><div class="value">${cur.sets}</div><div class="sub">${delta(cur.sets, prv.sets)} (지난 ${unit} ${prv.sets})</div></div>
-      <div class="card tile"><div class="label">총 볼륨 (총무게×횟수)</div><div class="value">${fmtVol(cur.vol)}</div><div class="sub">${delta(cur.vol, prv.vol, fmtVol)} (지난 ${unit} ${fmtVol(prv.vol)})</div>${estNote}</div>
+      <div class="card tile"><div class="label">총 볼륨</div><div class="value">${fmtVol(cur.vol)}</div><div class="sub">${delta(cur.vol, prv.vol, fmtVol)} (지난 ${unit} ${fmtVol(prv.vol)})</div>${estNote}</div>
       <div class="card tile"><div class="label">운동한 부위</div><div class="value">${ncat(cur)}개</div><div class="sub">${delta(ncat(cur), ncat(prv), (x) => x + '개')} (지난 ${unit} ${ncat(prv)}개)</div></div>
     </div>
     <div class="row2">
-      <div class="card"><div class="chart-head"><h2>${mode === 'year' ? '연도별' : mode === 'month' ? '월별 (전체 기간)' : '최근 12주'} 추이 <span class="muted">${mode === 'week' ? '(선택한 주까지)' : '(진한 막대 = 선택한 기간)'}</span></h2>
+      <div class="card"><div class="chart-head"><h2>${mode === 'year' ? '연도별' : mode === 'month' ? '월별 (전체 기간)' : '최근 12주'} 추이</h2>
         <div class="key"><span><i class="fill"></i>총 볼륨 (막대)</span><span><i></i>운동한 날 (선)</span></div></div>
         <div class="cscroll"><div class="chart-box" style="height:300px;--minw:${keys.length * 34 + 80}px"><canvas id="r1" role="img" aria-label="기간별 볼륨과 운동한 날"></canvas></div></div></div>
-      <div class="card"><div class="chart-head"><h2>부위별 세트 수, 이번 vs 지난 ${unit}</h2><span class="muted">진한 색 = 이번, 연한 색 = 지난</span></div>
+      <div class="card"><div class="chart-head"><h2>부위별 세트 수</h2><div class="key"><span><i class="fill"></i>이번</span><span><i></i>지난 ${unit}</span></div></div>
         <div class="chart-box" style="height:${60 + shown.length * 44}px"><canvas id="r2" role="img" aria-label="부위별 세트 수 비교"></canvas></div></div>
-      <div class="card"><div class="chart-head"><h2>운동별 비교</h2><span class="muted">볼륨은 무게 추정 세트 제외, 연속/콤보 운동 제외</span></div>
+      <div class="card"><div class="chart-head"><h2>운동별 비교</h2></div>
         <table><thead><tr><th>운동</th><th class="num">세트</th><th class="num">볼륨</th><th class="num">지난 ${unit}</th><th>변화</th></tr></thead><tbody>
         ${shown.map((c) => { const r = rows(c); return r ? `<tr class="cat"><td colspan="5"><i class="dot" style="background:${catColor(c)}"></i> ${esc(c)}</td></tr>${r}` : ''; }).join('') || '<tr><td colspan="5" class="muted">두 기간 모두 기록이 없어요.</td></tr>'}
         </tbody></table></div>
@@ -703,24 +705,24 @@ function renderRange() {
     <div class="filters" style="margin-top:16px">${reportTabs('month')}
       <span class="muted" style="align-self:center;margin-left:6px">시작</span><select id="rfrom" class="chip" aria-label="시작 월">${opt(from)}</select>
       <span class="muted" style="align-self:center">~ 끝</span><select id="rto" class="chip" aria-label="끝 월">${opt(to)}</select>
-      <span class="muted" style="align-self:center;margin-left:4px">${n}개월${to === latestK ? `, ${fmtD(D.sessions.at(-1).date)}까지 기록` : ''}</span></div>
+      <span class="blue" style="align-self:center;margin-left:4px;font-size:13px">${n}개월</span></div>
     <div class="tiles">
       <div class="card tile"><div class="label">운동한 날</div><div class="value">${days}일</div><div class="sub">${avg(days)}일</div><div class="sub">${ft(f.days.size, l.days.size, '일', (x) => x)}</div></div>
       <div class="card tile"><div class="label">총 세트</div><div class="value">${sets}</div><div class="sub">${avg(sets)}</div><div class="sub">${ft(f.sets, l.sets)}</div></div>
-      <div class="card tile"><div class="label">총 볼륨 (총무게×횟수)</div><div class="value">${fmtVol(vol)}</div><div class="sub">${avg(vol, fmtVol)}</div><div class="sub">${ft(f.vol, l.vol, '', fmtVol)}</div>${estW ? `<div class="sub" style="margin-top:2px">무게 추정 ${estW}세트 제외</div>` : ''}</div>
+      <div class="card tile"><div class="label">총 볼륨</div><div class="value">${fmtVol(vol)}</div><div class="sub">${avg(vol, fmtVol)}</div><div class="sub">${ft(f.vol, l.vol, '', fmtVol)}</div>${estW ? `<div class="sub" style="margin-top:2px">무게 추정 ${estW}세트 제외</div>` : ''}</div>
       <div class="card tile"><div class="label">운동한 부위</div><div class="value">${shown.length}개</div><div class="sub">${ft(ncat(f), ncat(l), '개')}</div></div>
     </div>
     <div class="row2">
-      <div class="card"><div class="chart-head"><h2>월별 추이 <span class="muted">(선택한 기간)</span></h2>
+      <div class="card"><div class="chart-head"><h2>월별 추이</h2>
         <div class="key"><span><i class="fill"></i>총 볼륨 (막대)</span><span><i></i>운동한 날 (선)</span></div></div>
         <div class="cscroll"><div class="chart-box" style="height:300px;--minw:${keys.length * 34 + 80}px"><canvas id="r1" role="img" aria-label="월별 볼륨과 운동한 날"></canvas></div></div></div>
-      <div class="card"><div class="chart-head"><h2>부위별 세트 수, 월별</h2><span class="muted">같은 부위 안에서 연한 색 → 진한 색 = 이른 달 → 늦은 달</span></div>
+      <div class="card"><div class="chart-head"><h2>부위별 세트 수, 월별</h2></div>
         <div class="chart-box" style="height:${60 + shown.length * Math.max(34, n * 13 + 14)}px"><canvas id="r2" role="img" aria-label="부위별 월별 세트 수"></canvas></div></div>
       <div class="card"><div class="chart-head"><h2>월별 비교</h2></div>
         <table><thead><tr><th>월</th><th class="num">운동한 날</th><th class="num">세트</th><th class="num">볼륨</th><th class="num">부위</th><th>전월 대비 볼륨</th></tr></thead><tbody>
         ${keys.map((k, i) => { const b = get(k), p = i ? get(keys[i - 1]) : null; return `<tr><td>${mlabel(k)}</td><td class="num">${b.days.size}</td><td class="num">${b.sets}</td><td class="num">${b.sets ? fmtVol(b.vol) : '-'}</td><td class="num">${ncat(b)}</td><td>${p ? delta(b.vol, p.vol, fmtVol).replace('지난 기간과 같음', '같음') : '-'}</td></tr>`; }).join('')}
         </tbody></table></div>
-      <div class="card"><div class="chart-head"><h2>운동별 비교</h2><span class="muted">볼륨은 무게 추정 세트 제외, 연속/콤보 운동 제외, 변화 = 첫 달 → 끝 달</span></div>
+      <div class="card"><div class="chart-head"><h2>운동별 비교</h2></div>
         <table><thead><tr><th>운동</th><th class="num">세트 합</th><th class="num">볼륨 합</th><th class="num">첫 달</th><th class="num">끝 달</th><th>변화</th></tr></thead><tbody>
         ${shown.map((c) => { const r = exRows(c); return r ? `<tr class="cat"><td colspan="6"><i class="dot" style="background:${catColor(c)}"></i> ${esc(c)}</td></tr>${r}` : ''; }).join('') || '<tr><td colspan="6" class="muted">이 기간엔 기록이 없어요.</td></tr>'}
         </tbody></table></div>
@@ -781,21 +783,22 @@ function renderCalendar() {
   for (let d = 1; d <= dim; d++) {
     const date = `${mk}-${pad2(d)}`, list = byDate.get(date), inf = list && info(list);
     const cats = inf ? CATS.filter((c) => inf.cat[c]).sort((a, b) => inf.cat[b] - inf.cat[a]) : [];
-    cells += `<div class="day${inf ? ' has' : ''}${date === todayK ? ' today' : ''}${date === sel ? ' sel' : ''}"${inf ? ` data-d="${date}" role="button" tabindex="0" aria-label="${fmtD(date)} 운동 ${inf.sets}세트"` : ''}>
+    const fut = inf && date > todayK && !inf.sets;
+    cells += `<div class="day${inf ? ' has' : ''}${fut ? ' future' : ''}${date === todayK ? ' today' : ''}${date === sel ? ' sel' : ''}"${inf ? ` data-d="${date}" role="button" tabindex="0" aria-label="${fmtD(date)} 운동 ${inf.sets}세트"` : ''}>
       <div class="dn">${d}</div>${inf ? `
-      <div class="dk">${inf.kinds.map(esc).join(' ')} ${inf.sets ? inf.sets + '세트' : '기록 없음'}</div>
+      <div class="dk">${inf.kinds.map(esc).join(' ')} ${inf.sets ? inf.sets + '세트' : fut ? '일정' : '기록 없음'}</div>
       <div class="stack">${cats.map((c) => `<i style="flex:${inf.cat[c]};background:${catColor(c)}"></i>`).join('')}</div>
       <div class="dc">${list.flatMap((s) => s.exercises).filter((e) => e.sets.length).map((e) => `<span title="${esc(e.name)}"><i class="dot" style="background:${catColor(e.categories[0] || '기타')}"></i>${e.chainedTo != null ? '+ ' : ''}${esc(e.name)}</span>`).join('')}</div>` : ''}</div>`;
   }
   const detail = sel ? (() => {
     const list = byDate.get(sel), inf = info(list), exs = list.flatMap((s) => s.exercises), NS = Math.max(1, ...exs.map((e) => e.sets.length));
-    return `<div class="card" style="margin-top:12px"><div class="chart-head"><h2>${fmtD(sel)} ${list.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener" class="muted">${esc(s.title)} (${esc(s.kind)}) ↗</a>`).join(' ')}</h2>
+    return `<div class="card" style="margin-top:12px"><div class="chart-head"><h2>${fmtD(sel)} ${list.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener" class="muted">노션 ↗</a>`).join(' ')}</h2>
       <span class="muted">${inf.sets}세트</span></div>
       <div class="tscroll"><table class="sets"><thead><tr><th>운동</th>${Array.from({ length: NS }, (_, i) => `<th class="sc">${i + 1}세트</th>`).join('')}</tr></thead><tbody>
       ${exs.map((e) => `<tr><td><i class="dot" style="background:${catColor(e.categories[0] || '기타')}"></i> ${e.chainedTo != null ? '+ ' : ''}${byEx.has(e.name) && !e.combo && e.chainedTo == null ? `<a href="#ex=${encodeURIComponent(e.name)}" data-ex="${esc(e.name)}">${esc(e.name)}</a>` : esc(e.name)}</td>
         ${Array.from({ length: NS }, (_, i) => `<td class="sc">${e.sets[i] ? esc(e.sets[i].raw) : ''}</td>`).join('')}</tr>`).join('')}
       </tbody></table></div>
-      ${list.map((s) => { const sm = window.WF_SUMMARY?.[s.id]; return sm ? `<div class="aisum"><h3>🤖 AI 요약 <span class="muted">${esc(s.title)}</span></h3>${sm.map((x) => `<div class="st">${esc(x.title)}</div><ul>${x.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`).join('')}</div>` : ''; }).join('')}</div>`;
+      ${list.map((s) => { const sm = window.WF_SUMMARY?.[s.id]; return sm ? `<div class="aisum"><h3>🤖 AI 요약</h3>${sm.map((x) => `<div class="st">${esc(x.title)}</div><ul>${x.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`).join('')}</div>` : ''; }).join('')}</div>`;
   })() : '';
 
   app.innerHTML = `
@@ -803,7 +806,7 @@ function renderCalendar() {
       <button class="chip" id="cprev" ${mk > first ? '' : 'disabled'} aria-label="이전 달">◀</button>
       <select id="csel" class="chip" aria-label="월 선택">${[...months].reverse().map((k) => `<option value="${k}" ${k === mk ? 'selected' : ''}>${k.slice(2, 7).replace('-', '.')}</option>`).join('')}</select>
       <button class="chip" id="cnext" ${mk < latest ? '' : 'disabled'} aria-label="다음 달">▶</button>
-      <span class="muted" style="align-self:center;margin-left:4px">날짜를 누르면 그날 기록이 아래에 나와요</span></div>
+      </div>
     <div class="tiles">
       <div class="card tile"><div class="label">운동한 날</div><div class="value">${mDays.length}일</div></div>
       <div class="card tile"><div class="label">총 세트</div><div class="value">${mInfo.sets}</div></div>
