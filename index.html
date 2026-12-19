@@ -90,7 +90,7 @@
   .chart-box { position: relative; height: 360px; }
   .toggle { background: none; border: 0; color: var(--text-secondary); font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; padding: 0; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; font-variant-numeric: tabular-nums; }
-  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
   th { color: var(--text-secondary); font-weight: 500; }
   td a { color: inherit; }
   .empty { padding: 48px; text-align: center; color: var(--text-secondary); }
@@ -489,7 +489,7 @@ function renderBalance() {
         <div class="legend">${shown.map((c) => `<span><i class="dot" style="background:${catColor(c)}"></i> ${esc(c)}</span>`).join('')}</div>
         <div class="cscroll"><div class="chart-box" style="height:320px;--minw:${months.size * 34 + 80}px"><canvas id="b2" role="img" aria-label="월별 부위별 세트 수"></canvas></div></div></div>
       <div class="card"><div class="chart-head"><h2>운동별 세트 수</h2></div>
-        <table><thead><tr><th>운동</th><th class="num">세트</th><th>부위 내 비중</th><th>마지막</th></tr></thead><tbody>
+        <div class="tscroll"><table><thead><tr><th>운동</th><th class="num">세트</th><th>부위 내 비중</th><th>마지막</th></tr></thead><tbody>
         ${shown.slice().sort((a, b) => catSets[b] - catSets[a]).map((c) => {
           const list = [...exSets.entries()].filter(([, x]) => x.cat === c).sort((a, b) => b[1].n - a[1].n || ko(a[0], b[0])); // 비중 순
           if (!list.length) return '';
@@ -498,7 +498,7 @@ function renderBalance() {
             list.map(([name, x]) => `<tr><td><a href="#ex=${encodeURIComponent(name)}" data-ex="${esc(name)}">${esc(name)}</a></td><td class="num">${x.n}</td>
               <td><span class="barcell" style="width:${Math.max(3, Math.round((x.n / sum) * 90))}px;background:${catColor(c)}"></span>${Math.round((x.n / sum) * 100)}%</td><td>${fmtD(x.last)}</td></tr>`).join('');
         }).join('')}
-        </tbody></table></div>
+        </tbody></table></div></div>
     </div>`;
   app.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => { period = b.dataset.p; render(); }));
   app.querySelectorAll('[data-ex]').forEach((a) => (a.onclick = (ev) => { ev.preventDefault(); current = a.dataset.ex; view = 'growth'; setHash(); render(); }));
@@ -629,9 +629,9 @@ function renderReport() {
       <div class="card"><div class="chart-head"><h2>부위별 세트 수</h2><div class="key"><span><i class="fill"></i>이번</span><span><i></i>지난 ${unit}</span></div></div>
         <div class="chart-box" style="height:${60 + shown.length * 44}px"><canvas id="r2" role="img" aria-label="부위별 세트 수 비교"></canvas></div></div>
       <div class="card"><div class="chart-head"><h2>운동별 비교</h2></div>
-        <table><thead><tr><th>운동</th><th class="num">세트</th><th class="num">볼륨</th><th class="num">지난 ${unit}</th><th>변화</th></tr></thead><tbody>
+        <div class="tscroll"><table><thead><tr><th>운동</th><th class="num">세트</th><th class="num">볼륨</th><th class="num">지난 ${unit}</th><th>변화</th></tr></thead><tbody>
         ${shown.map((c) => { const r = rows(c); return r ? `<tr class="cat"><td colspan="5"><i class="dot" style="background:${catColor(c)}"></i> ${esc(c)}</td></tr>${r}` : ''; }).join('') || '<tr><td colspan="5" class="muted">두 기간 모두 기록이 없어요.</td></tr>'}
-        </tbody></table></div>
+        </tbody></table></div></div>
     </div>`;
   bindReportTabs();
   const go = (k) => { rsel = k === latestK ? null : k; setHash(); render(); };
@@ -721,13 +721,13 @@ function renderRange() {
       <div class="card"><div class="chart-head"><h2>부위별 세트 수, 월별</h2></div>
         <div class="chart-box" style="height:${60 + shown.length * Math.max(34, n * 13 + 14)}px"><canvas id="r2" role="img" aria-label="부위별 월별 세트 수"></canvas></div></div>
       <div class="card"><div class="chart-head"><h2>월별 비교</h2></div>
-        <table><thead><tr><th>월</th><th class="num">운동한 날</th><th class="num">세트</th><th class="num">볼륨</th><th class="num">부위</th><th>전월 대비 볼륨</th></tr></thead><tbody>
+        <div class="tscroll"><table><thead><tr><th>월</th><th class="num">운동한 날</th><th class="num">세트</th><th class="num">볼륨</th><th class="num">부위</th><th>전월 대비 볼륨</th></tr></thead><tbody>
         ${keys.map((k, i) => { const b = get(k), p = i ? get(keys[i - 1]) : null; return `<tr><td>${mlabel(k)}</td><td class="num">${b.days.size}</td><td class="num">${b.sets}</td><td class="num">${b.sets ? fmtVol(b.vol) : '-'}</td><td class="num">${ncat(b)}</td><td>${p ? delta(b.vol, p.vol, fmtVol).replace('지난 기간과 같음', '같음') : '-'}</td></tr>`; }).join('')}
-        </tbody></table></div>
+        </tbody></table></div></div>
       <div class="card"><div class="chart-head"><h2>운동별 비교</h2></div>
-        <table><thead><tr><th>운동</th><th class="num">세트 합</th><th class="num">볼륨 합</th><th class="num">첫 달</th><th class="num">끝 달</th><th>변화</th></tr></thead><tbody>
+        <div class="tscroll"><table><thead><tr><th>운동</th><th class="num">세트 합</th><th class="num">볼륨 합</th><th class="num">첫 달</th><th class="num">끝 달</th><th>변화</th></tr></thead><tbody>
         ${shown.map((c) => { const r = exRows(c); return r ? `<tr class="cat"><td colspan="6"><i class="dot" style="background:${catColor(c)}"></i> ${esc(c)}</td></tr>${r}` : ''; }).join('') || '<tr><td colspan="6" class="muted">이 기간엔 기록이 없어요.</td></tr>'}
-        </tbody></table></div>
+        </tbody></table></div></div>
     </div>`;
   bindReportTabs();
   const go = () => { rfrom = document.getElementById('rfrom').value; rto = document.getElementById('rto').value; if (rfrom > rto) [rfrom, rto] = [rto, rfrom]; setHash(); render(); };

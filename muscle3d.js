@@ -47,7 +47,7 @@
   @media (max-width: 720px) { .m3-body { grid-template-columns: 1fr; } }
   .m3-view { position: relative; height: min(560px, 62vh); border-radius: 12px; background: var(--surface-0); border: 1px solid var(--border); overflow: hidden; touch-action: none; }
   .m3-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  @media (min-width: 721px) { #heat.m3-view { height: auto; min-height: 560px; } } /* 히트맵: 오른쪽 목록 높이만큼 늘어남 */
+  @media (min-width: 721px) { #heat.m3-view { height: auto; min-height: 675px; } } /* 히트맵: 오른쪽 목록 높이만큼 늘어남 */
   .m3-tools { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
   .m3-tip { position: absolute; right: 8px; top: 8px; font-size: 12px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 3px 8px; }
   .m3-side h3 { font-size: 13px; margin: 0 0 6px; color: var(--text-secondary); font-weight: 600; }
