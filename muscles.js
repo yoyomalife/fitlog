@@ -14,17 +14,6 @@ window.WF_MUSCLES = {
     "calf"
    ]
   },
-  "레그프레스-파워": {
-   "primary": [
-    "quad"
-   ],
-   "secondary": [
-    "gmax",
-    "adductor",
-    "hamstring",
-    "calf"
-   ]
-  },
   "레그프레스-뒷벅지": {
    "primary": [
     "hamstring",
@@ -68,19 +57,6 @@ window.WF_MUSCLES = {
    ]
   },
   "스쿼트-스미스": {
-   "primary": [
-    "quad",
-    "gmax"
-   ],
-   "secondary": [
-    "adductor",
-    "hamstring",
-    "erector",
-    "abs",
-    "calf"
-   ]
-  },
-  "스쿼트-머신": {
    "primary": [
     "quad",
     "gmax"
@@ -143,7 +119,7 @@ window.WF_MUSCLES = {
     "calf"
    ]
   },
-  "스쿼트-와이드": {
+  "와이드 스쿼트-덤벨": {
    "primary": [
     "gmax",
     "adductor",
@@ -230,17 +206,6 @@ window.WF_MUSCLES = {
    ]
   },
   "스티프 데드리프트": {
-   "primary": [
-    "hamstring",
-    "gmax"
-   ],
-   "secondary": [
-    "erector",
-    "forearm",
-    "lat"
-   ]
-  },
-  "스티프 데드리프트-덤벨": {
    "primary": [
     "hamstring",
     "gmax"
@@ -589,16 +554,6 @@ window.WF_MUSCLES = {
     "rotator"
    ]
   },
-  "리어 델트 플라이-케이블": {
-   "primary": [
-    "delt_r"
-   ],
-   "secondary": [
-    "rhomboid",
-    "trap",
-    "rotator"
-   ]
-  },
   "페이스 풀": {
    "primary": [
     "delt_r",
@@ -625,15 +580,7 @@ window.WF_MUSCLES = {
     "forearm"
    ]
   },
-  "삼두 푸쉬다운-케이블": {
-   "primary": [
-    "triceps"
-   ],
-   "secondary": [
-    "forearm"
-   ]
-  },
-  "삼두 푸쉬다운-일자바": {
+  "삼두 푸쉬다운": {
    "primary": [
     "triceps"
    ],
@@ -671,7 +618,7 @@ window.WF_MUSCLES = {
     "oblique"
    ]
   },
-  "윗몸릴으키기": {
+  "윗몸일으키기": {
    "primary": [
     "abs"
    ],

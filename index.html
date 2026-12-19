@@ -123,6 +123,8 @@
   .groups { margin: 16px 0; display: grid; gap: 10px; }
   .group { display: flex; gap: 10px; align-items: flex-start; }
   .group .gname { flex: 0 0 104px; font-size: 12px; color: var(--text-secondary); padding-top: 7px; display: flex; align-items: center; gap: 6px; }
+  .group .mlab { flex-basis: 100%; font-size: 11px; color: var(--text-secondary); margin: 4px 0 -2px 2px; }
+  .group .mlab:first-child { margin-top: 0; }
   .group .chips { display: flex; gap: 6px; flex-wrap: wrap; }
   .dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; flex: none; }
   .row2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; }
@@ -183,10 +185,12 @@ const fmtD = (d) => d.slice(2).replaceAll('-', '.');
 const kg = (w) => `${w}kg`;
 const EQ = { barbell: '바벨: 바 + 원판×2', dumbbell: '덤벨: 한 손×2', asis: '머신/케이블/고정 무게: 기록 그대로' };
 const PLATE_LABEL = { barbell: '원판', dumbbell: '한 손', asis: '' };
+// 원판은 `5e`(한쪽 원판) 형식. 덤벨은 `한 손 N`
+const plT = (eq, plate) => eq === 'barbell' ? (plate === 0 ? '빈봉' : `${plate}e`) : `${PLATE_LABEL[eq]} ${plate}`;
 // 총무게 + 원판 같이 표기. 머신은 둘이 같으니 하나만
 const both = (p, total = p.top, plate = p.plate) =>
-  p.equipment === 'asis' ? kg(total) : `${kg(total)} <span class="plate">/ ${PLATE_LABEL[p.equipment]} ${plate === 0 && p.equipment === 'barbell' ? '빈봉' : plate}</span>`;
-const bothText = (p) => p.equipment === 'asis' ? kg(p.top) : `${kg(p.top)} / ${PLATE_LABEL[p.equipment]} ${p.plate === 0 && p.equipment === 'barbell' ? '빈봉' : p.plate}`;
+  p.equipment === 'asis' ? kg(total) : `${kg(total)} <span class="plate">/ ${plT(p.equipment, plate)}</span>`;
+const bothText = (p) => p.equipment === 'asis' ? kg(p.top) : `${kg(p.top)} / ${plT(p.equipment, p.plate)}`;
 
 if (!D || !D.sessions?.length) {
   app.innerHTML = `<div class="card empty">데이터가 없어요. <code>node fetch.mjs && node parse.mjs</code> 를 먼저 실행하세요.</div>`;
@@ -233,7 +237,28 @@ for (const pts of byEx.values()) {
   let best = -Infinity;
   for (const p of pts) { if (!p.real) continue; if (p.real.top > best) { if (best !== -Infinity) p.pr = p.real.top - best; best = p.real.top; } }
 }
-const exList = [...byEx.entries()].filter(([, p]) => p.length >= 2).sort((a, b) => b[1].length - a[1].length);
+// 횟수 운동(푸쉬업 등): 무게 없이 횟수로 기록. 세션별 최고 횟수(보조 포함 / 혼자)
+const repsEx = new Map();
+for (const s of D.sessions) for (const e of s.exercises) {
+  if (e.equipment !== 'reps' || e.combo || e.chainedTo != null) continue;
+  const sets = e.sets.filter((x) => x.reps != null && x.reps <= 100); // 100회 넘는 값은 오타로 보고 제외
+  if (!sets.length) continue;
+  const solo = (x) => x.solo ?? x.reps;
+  const pt = { date: s.date, t: Date.parse(s.date), kind: s.kind, title: s.title, url: s.url, sets: e.sets,
+    top: Math.max(...sets.map((x) => x.reps)), solo: Math.max(...sets.map(solo)), sum: sets.reduce((a, x) => a + x.reps, 0), n: sets.length, pr: false };
+  if (!repsEx.has(e.name)) repsEx.set(e.name, []);
+  repsEx.get(e.name).push(pt);
+}
+for (const pts of repsEx.values()) { pts.sort((a, b) => a.t - b.t); let b = -1; for (const p of pts) { if (p.solo > b) { if (b >= 0) p.pr = true; b = p.solo; } } }
+// 기타: 무게·횟수 추이로 못 그리는 운동(기록 1회, 무게 없음 등)도 수행한 기록은 모두 보이게
+const otherEx = new Map();
+for (const s of D.sessions) for (const e of s.exercises) {
+  if (e.combo || e.chainedTo != null || !e.sets.length || byEx.has(e.name) || repsEx.has(e.name)) continue;
+  if (!otherEx.has(e.name)) otherEx.set(e.name, { cat: e.categories[0] || '기타', pts: [] });
+  otherEx.get(e.name).pts.push({ date: s.date, kind: s.kind, url: s.url, title: s.title, sets: e.sets });
+}
+const repsList = [...repsEx.entries()];
+const exList = [...byEx.entries()].sort((a, b) => b[1].length - a[1].length);
 
 const doneS = D.sessions.filter((s) => s.exercises.some((e) => e.sets.some((x) => x.reps != null || x.secs != null))); // 기록 있는 세션
 const lastDone = doneS.at(-1).date;
@@ -267,13 +292,23 @@ const tabs = document.getElementById('tabs');
   tabs.appendChild(b);
 });
 
-// 카테고리별 → 가나다순
+// 카테고리별 → 주동근별 → 가나다순 (예: 어깨 = 전면 삼각근 가나다 → 측면 → 후면)
+const MUSCLE_ORDER = ['quad', 'gmax', 'hamstring', 'gmed', 'adductor', 'calf', 'tibialis', 'hipflex', 'lat', 'trap', 'rhomboid', 'rotator', 'erector', 'pec', 'serratus', 'delt_f', 'delt_s', 'delt_r', 'biceps', 'triceps', 'forearm', 'abs', 'oblique'];
+const mainMuscle = (name) => window.WF_MUSCLES?.muscles[name]?.primary?.[0] ?? null;
+const mIdx = (name) => { const i = MUSCLE_ORDER.indexOf(mainMuscle(name)); return i < 0 ? 99 : i; };
 CATS.forEach((cat) => {
-  const items = exList.filter(([name]) => catByName.get(name) === cat).sort((a, b) => ko(a[0], b[0]));
+  const items = exList.filter(([name]) => catByName.get(name) === cat).sort((a, b) => mIdx(a[0]) - mIdx(b[0]) || ko(a[0], b[0]));
   if (!items.length) return;
   const g = document.createElement('div'); g.className = 'group';
   g.innerHTML = `<div class="gname"><i class="dot" style="background:${catColor(cat)}"></i>${esc(cat)}</div><div class="chips"></div>`;
+  let lastM;
   items.forEach(([name, pts]) => {
+    const mm = mainMuscle(name);
+    if (mm !== lastM) {
+      lastM = mm;
+      const lab = window.WF_MUSCLES?.labels[mm];
+      if (lab) { const l = document.createElement('div'); l.className = 'mlab'; l.textContent = lab; g.querySelector('.chips').appendChild(l); }
+    }
     const b = document.createElement('button');
     b.className = 'chip';
     b.innerHTML = `${esc(name)}<span class="n">${pts.length}</span>`;
@@ -283,6 +318,28 @@ CATS.forEach((cat) => {
   });
   filters.appendChild(g);
 });
+if (repsList.length) { // 횟수로 체크하는 운동
+  const g = document.createElement('div'); g.className = 'group';
+  g.innerHTML = `<div class="gname"><i class="dot" style="background:${css('--c-other')}"></i>횟수 운동</div><div class="chips"></div>`;
+  repsList.slice().sort((a, b) => ko(a[0], b[0])).forEach(([name, pts]) => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.innerHTML = `${esc(name)}<span class="n">${pts.length}</span>`;
+    b.onclick = () => { current = name; view = 'growth'; setHash(); render(); };
+    b.dataset.name = name; g.querySelector('.chips').appendChild(b);
+  });
+  filters.appendChild(g);
+}
+if (otherEx.size) { // 기타: 추이를 그릴 수 없지만 수행한 운동
+  const g = document.createElement('div'); g.className = 'group';
+  g.innerHTML = `<div class="gname"><i class="dot" style="background:${css('--c-other')}"></i>기타</div><div class="chips"></div>`;
+  [...otherEx.entries()].sort((a, b) => ko(a[0], b[0])).forEach(([name, x]) => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.innerHTML = `${esc(name)}<span class="n">${x.pts.length}</span>`;
+    b.onclick = () => { current = name; view = 'growth'; setHash(); render(); };
+    b.dataset.name = name; g.querySelector('.chips').appendChild(b);
+  });
+  filters.appendChild(g);
+}
 
 Chart.register({ id: 'crosshair', afterDatasetsDraw(c) { // 선택(툴팁) 지점에 세로선
   if (c.options.indexAxis === 'y' || !c.tooltip) return;
@@ -314,6 +371,8 @@ function render() {
 }
 function renderGrowth() {
   filters.querySelectorAll('.chip').forEach((b) => b.setAttribute('aria-pressed', b.dataset.name === current));
+  if (otherEx.has(current) && !byEx.get(current)?.length) return renderOther(current);
+  if (repsEx.has(current)) return renderReps(current);
   const pts = byEx.get(current);
   if (!pts) { app.innerHTML = '<div class="card empty">2회 이상 기록된 운동이 없어요.</div>'; return; }
   const rp = pts.filter((p) => p.real);               // 카드는 실제 기록만
@@ -338,10 +397,10 @@ function renderGrowth() {
     <div class="tiles">
       <div class="card tile"><div class="label">처음 → 최고 무게</div>
         <div class="value"><span class="keep">${kg(first.real.top)}</span> → ${kg(last.real.top)}</div>
-        <div class="sub">${eqT === 'asis' || first.equipment === 'asis' || last.equipment === 'asis' ? '' : `${PLATE_LABEL[eqT]} ${first.real.plate} → ${last.real.plate}, `}${diff >= 0 ? '+' : ''}${diff}kg</div>${note(nEstW)}</div>
+        <div class="sub">${eqT === 'asis' || first.equipment === 'asis' || last.equipment === 'asis' ? '' : `${plT(eqT, first.real.plate)} → ${plT(eqT, last.real.plate)}, `}${diff >= 0 ? '+' : ''}${diff}kg</div>${note(nEstW)}</div>
       <div class="card tile"><div class="label">최고 기록</div>
         <div class="value blue">${best ? `${kg(best.full.top)} × ${best.full.reps}` : '-'}</div>
-        <div class="sub">${best ? `${eqT === 'asis' || best.equipment === 'asis' ? '' : `${PLATE_LABEL[eqT]} ${best.full.plate}, `}${fmtD(best.date)}${best.full.assisted ? ', 보조 포함' : ''}` : ''}</div>${note(nEst)}</div>
+        <div class="sub">${best ? `${eqT === 'asis' || best.equipment === 'asis' ? '' : `${plT(eqT, best.full.plate)}, `}${fmtD(best.date)}${best.full.assisted ? ', 보조 포함' : ''}` : ''}</div>${note(nEst)}</div>
       <div class="card tile"><div class="label">기록한 횟수</div>
         <div class="value blue">${pts.length}회</div>
         <div class="sub">PT ${pts.filter((p) => p.kind === 'PT').length}, 자유 ${pts.filter((p) => p.kind === '자유').length}</div></div>
@@ -370,6 +429,102 @@ function renderGrowth() {
   draw(pts, best);
 }
 
+function renderOther(name) {
+  chart?.destroy(); chart = null;
+  const x = otherEx.get(name), pts = x.pts.slice().reverse();
+  const mi = window.WF_MUSCLES?.muscles[name], ml = window.WF_MUSCLES?.labels || {};
+  const NS = Math.max(...pts.map((p) => p.sets.length));
+  app.innerHTML = `
+    <div class="ex-head">
+      <h2 class="ex-title">${esc(name)}</h2>
+      <span class="ex-main">${mi ? `주동근 <b>${mi.primary.map((id) => esc(ml[id] || id)).join(', ')}</b>` : '근육 정보 없음'}</span>
+    </div>
+    <div class="card">
+      <div class="chart-head"><h2>수행 기록 <span class="muted">${esc(x.cat)}, ${pts.length}회</span></h2></div>
+      <div class="tscroll"><table class="sets"><thead><tr><th>날짜</th><th>구분</th>${Array.from({ length: NS }, (_, i) => `<th class="sc">${i + 1}세트</th>`).join('')}</tr></thead><tbody>
+      ${pts.map((p) => `<tr><td><a href="${p.url}" target="_blank">${fmtD(p.date)}</a></td><td>${p.kind}</td>${Array.from({ length: NS }, (_, i) => `<td class="sc">${p.sets[i] ? esc(p.sets[i].raw) : ''}</td>`).join('')}</tr>`).join('')}
+      </tbody></table></div>
+    </div>`;
+}
+
+function renderReps(name) {
+  const pts = repsEx.get(name);
+  const first = pts[0], last = pts.at(-1), best = pts.reduce((a, b) => (b.solo > a.solo ? b : a), pts[0]);
+  const diff = last.solo - first.solo, prCount = pts.filter((p) => p.pr).length;
+  const mi = window.WF_MUSCLES?.muscles[name], ml = window.WF_MUSCLES?.labels || {};
+  const mainTxt = mi ? mi.primary.map((id) => esc(ml[id] || id)).join(', ') : '';
+  app.innerHTML = `
+    <div class="ex-head">
+      <h2 class="ex-title">${esc(name)}</h2>
+      <button class="chip" id="m3" aria-haspopup="dialog">근육 3D</button>
+      <span class="ex-main">${mi ? `주동근 <b>${mainTxt}</b>` : '근육 정보 없음'}</span>
+    </div>
+    <div class="tiles">
+      <div class="card tile"><div class="label">처음 → 최근 (혼자 한 최고 횟수)</div>
+        <div class="value"><span class="keep">${first.solo}회</span> → ${last.solo}회</div>
+        <div class="sub">${diff >= 0 ? '+' : ''}${diff}회</div></div>
+      <div class="card tile"><div class="label">최고 기록 (혼자)</div>
+        <div class="value blue">${best.solo}회</div>
+        <div class="sub">${fmtD(best.date)}</div></div>
+      <div class="card tile"><div class="label">기록한 횟수</div>
+        <div class="value blue">${pts.length}회</div>
+        <div class="sub">PT ${pts.filter((p) => p.kind === 'PT').length}, 자유 ${pts.filter((p) => p.kind === '자유').length}</div></div>
+      <div class="card tile"><div class="label">횟수 갱신</div>
+        <div class="value blue">${prCount}번</div></div>
+    </div>
+    <div class="card">
+      <div class="chart-head">
+        <h2>${esc(name)}, 세션별 최고 횟수 <span class="muted">횟수 운동</span></h2>
+        <div class="key"><span><i class="fill"></i>PT</span><span><i></i>자유운동</span><span>실선 혼자 / 점선 보조 포함</span>
+          <button class="chip" id="tbl" aria-pressed="${showTable}">${showTable ? '표 숨기기' : '표 보기'}</button></div>
+      </div>
+      <div class="cscroll"><div class="chart-box" style="--minw:640px"><canvas id="c" role="img" aria-label="${esc(name)} 세션별 최고 횟수 추이"></canvas></div></div>
+      <div id="table"></div>
+    </div>`;
+  document.getElementById('tbl').onclick = () => { showTable = !showTable; render(); };
+  document.getElementById('m3').onclick = () => openMuscle(name);
+  if (showTable) {
+    const NS = Math.max(...pts.map((p) => p.sets.length));
+    document.getElementById('table').innerHTML = `<div class="tscroll"><table class="sets"><thead><tr><th>날짜</th><th>구분</th><th>최고 (혼자 / 보조 포함)</th>${Array.from({ length: NS }, (_, i) => `<th class="sc">${i + 1}세트</th>`).join('')}</tr></thead><tbody>
+      ${pts.slice().reverse().map((p) => `<tr><td><a href="${p.url}" target="_blank">${fmtD(p.date)}</a></td><td>${p.kind}</td>
+      <td>${p.solo}회 / ${p.top}회${p.pr ? ' <span class="up">▲</span>' : ''}</td>${Array.from({ length: NS }, (_, i) => `<td class="sc">${p.sets[i] ? esc(p.sets[i].raw) : ''}</td>`).join('')}</tr>`).join('')}
+      </tbody></table></div>`;
+  }
+  chart?.destroy();
+  const blue = css('--series-1'), surface = css('--surface-1'), sec = css('--text-secondary'), prim = css('--text-primary'), grid = css('--grid');
+  const labelIdx = new Set([0, pts.length - 1, pts.indexOf(best)]);
+  const labelPlugin = { id: 'directLabels', afterDatasetsDraw(c) {
+    const { ctx } = c; const meta = c.getDatasetMeta(0);
+    ctx.save(); ctx.font = '600 12px -apple-system, sans-serif'; ctx.fillStyle = prim; ctx.textAlign = 'center';
+    labelIdx.forEach((i) => { const el = meta.data[i]; if (el) ctx.fillText(`${pts[i].solo}회`, el.x, el.y - 14); });
+    ctx.restore(); } };
+  const yMax = Math.ceil((Math.max(...pts.map((p) => p.top)) * 1.2) / 5) * 5;
+  chart = new Chart(document.getElementById('c'), {
+    type: 'line',
+    data: { datasets: [
+      { label: '혼자', data: pts.map((p) => ({ x: p.t, y: p.solo })), borderColor: css('--c-other'), borderWidth: 2, tension: 0, fill: true, backgroundColor: css('--series-1-soft'),
+        pointRadius: pts.map((p) => (p.pr ? 5 : 3.5)), pointHoverRadius: 6.5, pointHitRadius: 14,
+        pointBackgroundColor: pts.map((p) => (p.kind === '자유' ? surface : blue)), pointBorderColor: blue, pointBorderWidth: 2 },
+      { label: '보조 포함', data: pts.map((p) => ({ x: p.t, y: p.top })), borderColor: css('--c-other'), borderWidth: 1.5, borderDash: [5, 5], tension: 0, fill: false, pointRadius: 0, pointHitRadius: 0 },
+    ] },
+    options: {
+      maintainAspectRatio: false, animation: { duration: 250 },
+      layout: { padding: { top: 28, right: 8, left: 14 } },
+      interaction: { mode: 'nearest', intersect: false, axis: 'x' },
+      scales: {
+        x: { type: 'linear', ...(pts.length === 1 ? { min: pts[0].t - 14 * 86400000, max: pts[0].t + 14 * 86400000 } : {}), grid: { display: false }, border: { color: grid }, ticks: { color: sec, maxTicksLimit: 8, callback: (v) => fmtD(new Date(v).toISOString().slice(0, 10)) } },
+        y: { min: 0, max: yMax, grid: { color: grid }, border: { display: false }, ticks: { color: sec, callback: (v) => v + '회' } },
+      },
+      plugins: { legend: { display: false }, tooltip: { enabled: false, external: extTip((i) => { const p = pts[i];
+        return `<div><b>${esc(fmtD(p.date))}, ${esc(p.kind)}</b></div>
+          <div>혼자 ${p.solo}회, 보조 포함 ${p.top}회${p.pr ? ' <span class="up">▲ 갱신</span>' : ''}</div>
+          <div>세트: ${esc(p.sets.map((x) => x.raw).join(', '))}</div>`; }) } },
+      onClick: (_, els) => { if (els[0]) window.open(pts[els[0].index].url, '_blank'); },
+    },
+    plugins: [labelPlugin],
+  });
+}
+
 function draw(pts, best) {
   chart?.destroy();
   const blue = css('--series-1'), surface = css('--surface-1'), sec = css('--text-secondary'),
@@ -382,7 +537,7 @@ function draw(pts, best) {
       const { ctx } = c; const meta = c.getDatasetMeta(0);
       ctx.save(); ctx.font = '600 12px -apple-system, sans-serif'; ctx.fillStyle = prim; ctx.textAlign = 'center';
       labelIdx.forEach((i) => { const el = meta.data[i]; if (!el) return; const p = pts[i];
-        const sub = p.equipment === 'asis' ? null : `${PLATE_LABEL[p.equipment]} ${p.plate === 0 && p.equipment === 'barbell' ? '빈봉' : p.plate}`;
+        const sub = p.equipment === 'asis' ? null : plT(p.equipment, p.plate);
         ctx.font = '600 12px -apple-system, sans-serif'; ctx.fillStyle = prim;
         ctx.fillText(kg(p.top), el.x, el.y - (sub ? 28 : 14));
         if (sub) { ctx.font = '500 11px -apple-system, sans-serif'; ctx.fillStyle = sec; ctx.fillText(sub, el.x, el.y - 14); } });
@@ -413,7 +568,7 @@ function draw(pts, best) {
       layout: { padding: { top: 36, right: 8, left: 14 } },
       interaction: { mode: 'nearest', intersect: false, axis: 'x' },
       scales: {
-        x: { type: 'linear', grid: { display: false }, border: { color: grid },
+        x: { type: 'linear', ...(pts.length === 1 ? { min: pts[0].t - 14 * 86400000, max: pts[0].t + 14 * 86400000 } : {}), grid: { display: false }, border: { color: grid },
           ticks: { color: sec, maxTicksLimit: 8, callback: (v) => fmtD(new Date(v).toISOString().slice(0, 10)) } },
         y: { min: 0, max: yMax, grid: { color: grid }, border: { display: false },
                     ticks: { color: sec, callback: (v) => v + 'kg' } },
@@ -429,8 +584,7 @@ function draw(pts, best) {
           external: extTip((i) => { const p = pts[i];
             return `<div><b>${esc(fmtD(p.date))}, ${esc(p.kind)}</b></div>
               <div>최고 ${esc(bothText(p))} × ${p.topReps}회${p.assisted ? ' (보조)' : ''}${p.est ? ', 무게 추정' : p.repsEst ? ', 횟수 추정' : ''}${p.pr ? ` <span class="up">▲ +${p.pr}kg 갱신</span>` : ''}</div>
-              <div>세트: ${esc(p.sets.map((x) => x.raw).join(', '))}</div>
-              <div class="muted">${esc(p.title)}</div>`; }),
+              <div>세트: ${esc(p.sets.map((x) => x.raw).join(', '))}</div>`; }),
         },
       },
       onClick: (_, els) => { if (els[0]) window.open(pts[els[0].index].url, '_blank'); },
@@ -490,8 +644,8 @@ function renderBalance() {
         <div class="cscroll"><div class="chart-box" style="height:320px;--minw:${months.size * 34 + 80}px"><canvas id="b2" role="img" aria-label="월별 부위별 세트 수"></canvas></div></div></div>
       <div class="card"><div class="chart-head"><h2>운동별 세트 수</h2></div>
         <div class="tscroll"><table><thead><tr><th>운동</th><th class="num">세트</th><th>부위 내 비중</th><th>마지막</th></tr></thead><tbody>
-        ${shown.slice().sort((a, b) => catSets[b] - catSets[a]).map((c) => {
-          const list = [...exSets.entries()].filter(([, x]) => x.cat === c).sort((a, b) => b[1].n - a[1].n || ko(a[0], b[0])); // 비중 순
+        ${CATS.filter((c) => shown.includes(c)).map((c) => {
+          const list = [...exSets.entries()].filter(([, x]) => x.cat === c).sort((a, b) => ko(a[0], b[0])); // 부위 순서 고정, 운동은 가나다순
           if (!list.length) return '';
           const sum = list.reduce((a, [, x]) => a + x.n, 0);
           return `<tr class="cat"><td colspan="4"><i class="dot" style="background:${catColor(c)}"></i> ${esc(c)}, ${sum}세트</td></tr>` +
