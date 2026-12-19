@@ -54,7 +54,7 @@
   @font-face { font-family: 'A2z'; font-weight: 700; font-display: swap; src: url('fonts/A2z-Bold.woff2') format('woff2'); }
   @font-face { font-family: 'A2z'; font-weight: 600; font-display: swap; src: url('fonts/A2z-SemiBold.woff2') format('woff2'); }
   @font-face { font-family: 'A2z'; font-weight: 800; font-display: swap; src: url('fonts/A2z-ExtraBold.woff2') format('woff2'); }
-  h1 { font-size: 22px; margin: 0; letter-spacing: -0.02em; font-family: 'A2z', -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif; }
+  h1 { font-size: 34px; margin: 0; letter-spacing: -0.02em; font-family: 'A2z', -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif; }
   h1 .slogan { font-weight: 600; }
   h1 .brand { font-weight: 800; }
   .blue { color: var(--c1); }
@@ -65,7 +65,7 @@
   .ex-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 16px 0 12px; }
   .ex-title { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
   .ex-main { font-size: 14px; color: var(--text-secondary); }
-  .ex-main b { color: var(--text-primary); font-weight: 600; }
+  .ex-main b { color: var(--c4); font-weight: 700; }
   .muted { color: var(--text-secondary); font-size: 13px; }
   .filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 20px 0 16px; }
   .chip {
@@ -84,6 +84,7 @@
   .chart-head h2 { font-size: 16px; margin: 0; }
   .key { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); align-items: center; }
   .key i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; border: 2px solid var(--series-1); }
+  .key i.line { width: 16px; height: 3px; border: 0; border-radius: 2px; background: var(--c2); vertical-align: 3px; }
   .key i.est { border-radius: 1px; transform: rotate(45deg); width: 8px; height: 8px; }
   .key i.fill { background: var(--series-1); }
   .chart-box { position: relative; height: 360px; }
@@ -112,6 +113,7 @@
     .groups .group { flex-direction: column; gap: 4px; }
     .groups .group .gname { flex: none; padding-top: 0; }
     .ex-title { font-size: 22px; }
+    h1 { font-size: 28px; }
     .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .tiles:has(> .tile:nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .card.tile { padding: 12px 10px; }
@@ -298,7 +300,7 @@ const extTip = (build) => ({ chart, tooltip }) => { // 색을 쓸 수 있는 HTM
   el.style.top = Math.max(0, tooltip.caretY - h - 14) + 'px';
 };
 Chart.defaults.font.family = '"A2z", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif';
-let chart, showTable = true, balCharts = [];
+let chart, showTable = false, balCharts = [];
 const destroyCharts = () => { window.WFMuscle?.heatDispose(); chart?.destroy(); chart = null; balCharts.forEach((c) => c.destroy()); balCharts = []; };
 function render() {
   destroyCharts();
@@ -351,7 +353,7 @@ function renderGrowth() {
       <div class="chart-head">
         <h2>${current}, 세션별 최고 무게 <span class="muted">${last.equipment === 'asis' ? '' : `총무게 / ${PLATE_LABEL[last.equipment]}`}</span></h2>
         <div class="key"><span><i class="fill"></i>PT</span><span><i></i>자유운동</span>${pts.some((p) => p.est) ? '<span><i class="est"></i>추정 포함 (점선)</span>' : ''}
-          <button class="toggle" id="tbl">${showTable ? '표 숨기기' : '표로 보기'}</button></div>
+          <button class="chip" id="tbl" aria-pressed="${showTable}">${showTable ? '표 숨기기' : '표 보기'}</button></div>
       </div>
       <div class="cscroll"><div class="chart-box" style="--minw:640px"><canvas id="c" role="img" aria-label="${current} 세션별 최고 무게 추이"></canvas></div></div>
       <div id="table"></div>
@@ -622,7 +624,7 @@ function renderReport() {
     </div>
     <div class="row2">
       <div class="card"><div class="chart-head"><h2>${mode === 'year' ? '연도별' : mode === 'month' ? '월별 (전체 기간)' : '최근 12주'} 추이</h2>
-        <div class="key"><span><i class="fill"></i>총 볼륨 (막대)</span><span><i></i>운동한 날 (선)</span></div></div>
+        <div class="key"><span><i class="fill"></i>총 볼륨 (막대)</span><span><i class="line"></i>운동한 날 (선)</span></div></div>
         <div class="cscroll"><div class="chart-box" style="height:300px;--minw:${keys.length * 34 + 80}px"><canvas id="r1" role="img" aria-label="기간별 볼륨과 운동한 날"></canvas></div></div></div>
       <div class="card"><div class="chart-head"><h2>부위별 세트 수</h2><div class="key"><span><i class="fill"></i>이번</span><span><i></i>지난 ${unit}</span></div></div>
         <div class="chart-box" style="height:${60 + shown.length * 44}px"><canvas id="r2" role="img" aria-label="부위별 세트 수 비교"></canvas></div></div>
@@ -714,7 +716,7 @@ function renderRange() {
     </div>
     <div class="row2">
       <div class="card"><div class="chart-head"><h2>월별 추이</h2>
-        <div class="key"><span><i class="fill"></i>총 볼륨 (막대)</span><span><i></i>운동한 날 (선)</span></div></div>
+        <div class="key"><span><i class="fill"></i>총 볼륨 (막대)</span><span><i class="line"></i>운동한 날 (선)</span></div></div>
         <div class="cscroll"><div class="chart-box" style="height:300px;--minw:${keys.length * 34 + 80}px"><canvas id="r1" role="img" aria-label="월별 볼륨과 운동한 날"></canvas></div></div></div>
       <div class="card"><div class="chart-head"><h2>부위별 세트 수, 월별</h2></div>
         <div class="chart-box" style="height:${60 + shown.length * Math.max(34, n * 13 + 14)}px"><canvas id="r2" role="img" aria-label="부위별 월별 세트 수"></canvas></div></div>
