@@ -109,6 +109,11 @@
     .groups .group { flex-direction: column; gap: 4px; }
     .groups .group .gname { flex: none; padding-top: 0; }
     .ex-title { font-size: 22px; }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .tiles:has(> .tile:nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .card.tile { padding: 12px 10px; }
+    .tile .value { font-size: 20px; }
+    .tile .label, .tile .sub { font-size: 11px; }
   }
   .groups { margin: 16px 0; display: grid; gap: 10px; }
   .group { display: flex; gap: 10px; align-items: flex-start; }
@@ -137,8 +142,16 @@
   .day .dc .dot { width: 7px; height: 7px; margin-right: 4px; }
   @media (max-width: 640px) { .day { min-height: 64px; padding: 4px; } .day .dc { display: none; } .day .dk { font-size: 11px; } }
   .tscroll { overflow-x: auto; }
+  .cscroll { overflow-x: auto; }
+  .chart-box { min-width: var(--minw, 0); }
+  .ctip { position: absolute; pointer-events: none; z-index: 5; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.5; max-width: 300px; opacity: 0; transition: opacity .1s; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  .ctip b { font-weight: 600; }
+  .aisum { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .aisum h3 { font-size: 14px; margin: 0 0 6px; }
+  .aisum ul { margin: 2px 0 8px; padding-left: 18px; font-size: 13px; }
+  .aisum .st { font-weight: 600; font-size: 13px; }
   table.sets th.sc, table.sets td.sc { text-align: center; white-space: nowrap; min-width: 64px; border-left: 1px solid var(--border); }
-  table.sets td:first-child, table.sets td:nth-child(2) { white-space: nowrap; }
+  table.sets th, table.sets td { white-space: nowrap; }
   code { background: var(--grid); padding: 1px 6px; border-radius: 4px; }
 </style>
 </head>
@@ -262,6 +275,21 @@ CATS.forEach((cat) => {
   filters.appendChild(g);
 });
 
+Chart.register({ id: 'crosshair', afterDatasetsDraw(c) { // 선택(툴팁) 지점에 세로선
+  if (c.options.indexAxis === 'y' || !c.tooltip) return;
+  const act = c.tooltip.getActiveElements(); if (!act.length) return;
+  const x = act[0].element.x, { top, bottom } = c.chartArea, ctx = c.ctx;
+  ctx.save(); ctx.beginPath(); ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5; ctx.strokeStyle = css('--c-other'); ctx.moveTo(x, top); ctx.lineTo(x, bottom); ctx.stroke(); ctx.restore();
+} });
+const extTip = (build) => ({ chart, tooltip }) => { // 색을 쓸 수 있는 HTML 툴팁
+  const box = chart.canvas.parentNode; let el = box.querySelector('.ctip');
+  if (!el) { el = document.createElement('div'); el.className = 'ctip'; box.appendChild(el); }
+  if (tooltip.opacity === 0 || !tooltip.dataPoints?.length) { el.style.opacity = 0; return; }
+  el.innerHTML = build(tooltip.dataPoints[0].dataIndex); el.style.opacity = 1;
+  const w = el.offsetWidth, h = el.offsetHeight;
+  el.style.left = Math.max(0, Math.min(box.clientWidth - w, tooltip.caretX - w / 2)) + 'px';
+  el.style.top = Math.max(0, tooltip.caretY - h - 14) + 'px';
+};
 let chart, showTable = true, balCharts = [];
 const destroyCharts = () => { window.WFMuscle?.heatDispose(); chart?.destroy(); chart = null; balCharts.forEach((c) => c.destroy()); balCharts = []; };
 function render() {
@@ -272,6 +300,7 @@ function render() {
   filters.hidden = view !== 'growth';
   document.title = '핏로그 - ' + ({ growth: '운동별 성장', balance: '부위 밸런스', report: '기간 리포트', cal: '캘린더' })[view];
   if (view === 'balance') renderBalance(); else if (view === 'report') renderReport(); else if (view === 'cal') renderCalendar(); else renderGrowth();
+  document.querySelectorAll('.cscroll').forEach((s) => { s.scrollLeft = s.scrollWidth; }); // 최근(오른쪽 끝)부터 보이게
 }
 function renderGrowth() {
   filters.querySelectorAll('.chip').forEach((b) => b.setAttribute('aria-pressed', b.dataset.name === current));
@@ -316,7 +345,7 @@ function renderGrowth() {
         <div class="key"><span><i class="fill"></i>PT</span><span><i></i>자유운동</span>${pts.some((p) => p.est) ? '<span><i class="est"></i>추정 포함 (점선)</span>' : ''}
           <button class="toggle" id="tbl">${showTable ? '표 숨기기' : '표로 보기'}</button></div>
       </div>
-      <div class="chart-box"><canvas id="c" role="img" aria-label="${current} 세션별 최고 무게 추이"></canvas></div>
+      <div class="cscroll"><div class="chart-box" style="--minw:640px"><canvas id="c" role="img" aria-label="${current} 세션별 최고 무게 추이"></canvas></div></div>
       <div id="table"></div>
     </div>`;
   document.getElementById('tbl').onclick = () => { showTable = !showTable; render(); };
@@ -361,11 +390,11 @@ function draw(pts, best) {
     data: { datasets: [{
       label: '최고 무게',
       data: pts.map((p) => ({ x: p.t, y: p.top })),
-      borderColor: blue, borderWidth: 2, tension: 0, fill: true, backgroundColor: css('--series-1-soft'),
+      borderColor: css('--c-other'), borderWidth: 2, tension: 0, fill: true, backgroundColor: css('--series-1-soft'),
       pointStyle: pts.map((p) => (p.est ? 'rectRot' : 'circle')),
       segment: { borderDash: (c) => (pts[c.p0DataIndex].est || pts[c.p1DataIndex].est ? [6, 5] : undefined) },
-      pointRadius: pts.map((p) => (p.pr ? 6 : 4.5) + (p.est ? 1.5 : 0)),
-      pointHoverRadius: 8, pointHitRadius: 14,
+      pointRadius: pts.map((p) => (p.pr ? 5 : 3.5) + (p.est ? 1 : 0)),
+      pointHoverRadius: 6.5, pointHitRadius: 14,
       pointBackgroundColor: pts.map((p) => (p.kind === '자유' ? surface : blue)),
       pointBorderColor: blue, pointBorderWidth: 2,
     }] },
@@ -386,15 +415,12 @@ function draw(pts, best) {
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: surface, titleColor: prim, bodyColor: prim, footerColor: sec,
-          borderColor: css('--border'), borderWidth: 1, padding: 10, displayColors: false,
-          callbacks: {
-            title: (it) => { const p = pts[it[0].dataIndex]; return `${fmtD(p.date)}, ${p.kind}`; },
-            label: (it) => { const p = pts[it.dataIndex];
-              return [`최고 ${bothText(p)} × ${p.topReps}회${p.assisted ? ' (보조)' : ''}${p.est ? ', 무게 추정' : p.repsEst ? ', 횟수 추정' : ''}${p.pr ? `  ▲ +${p.pr}kg 갱신` : ''}`,
-                      `세트: ${p.sets.map((x) => x.raw).join(', ')}`]; },
-            footer: (it) => pts[it[0].dataIndex].title,
-          },
+          enabled: false,
+          external: extTip((i) => { const p = pts[i];
+            return `<div><b>${esc(fmtD(p.date))}, ${esc(p.kind)}</b></div>
+              <div>최고 ${esc(bothText(p))} × ${p.topReps}회${p.assisted ? ' (보조)' : ''}${p.est ? ', 무게 추정' : p.repsEst ? ', 횟수 추정' : ''}${p.pr ? ` <span class="up">▲ +${p.pr}kg 갱신</span>` : ''}</div>
+              <div>세트: ${esc(p.sets.map((x) => x.raw).join(', '))}</div>
+              <div class="muted">${esc(p.title)}</div>`; }),
         },
       },
       onClick: (_, els) => { if (els[0]) window.open(pts[els[0].index].url, '_blank'); },
@@ -451,7 +477,7 @@ function renderBalance() {
         <div class="chart-box" style="height:${60 + shown.length * 38}px"><canvas id="b1" role="img" aria-label="부위별 세트 수"></canvas></div></div>
       <div class="card"><div class="chart-head"><h2>월별 부위 구성</h2></div>
         <div class="legend">${shown.map((c) => `<span><i class="dot" style="background:${catColor(c)}"></i> ${esc(c)}</span>`).join('')}</div>
-        <div class="chart-box" style="height:320px"><canvas id="b2" role="img" aria-label="월별 부위별 세트 수"></canvas></div></div>
+        <div class="cscroll"><div class="chart-box" style="height:320px;--minw:${months.size * 34 + 80}px"><canvas id="b2" role="img" aria-label="월별 부위별 세트 수"></canvas></div></div></div>
       <div class="card"><div class="chart-head"><h2>운동별 세트 수</h2><span class="muted">부위별, 가나다순</span></div>
         <table><thead><tr><th>운동</th><th class="num">세트</th><th>부위 내 비중</th><th>마지막</th></tr></thead><tbody>
         ${shown.map((c) => {
@@ -553,9 +579,9 @@ function renderReport() {
   if (rperiod === 'month' && rrange) return renderRange();
   const mode = rperiod, unit = { week: '주', month: '달', year: '해' }[rperiod], NTR = mode === 'year' ? 5 : 12;
   const B = aggregate(mode);
-  const latestK = bucketKey(D.sessions.at(-1).date, mode);
-  const avail = [...B.keys()].sort().reverse();                 // 기록이 있는 기간 (최신순)
-  const curK = mode === 'month' ? latestK : rsel && B.has(rsel) && (mode === 'year' ? /^\d{4}$/.test(rsel) : mode === 'month' ? /^\d{4}-\d\d$/.test(rsel) : /^\d{4}-\d\d-\d\d$/.test(rsel)) ? rsel : latestK;
+  const avail = [...B.keys()].filter((k) => B.get(k).sets > 0).sort().reverse(); // 기록 있는 기간만 (최신순)
+  const latestK = avail[0] || bucketKey(D.sessions.at(-1).date, mode); // 가장 마지막으로 운동한 기간                 // 기록이 있는 기간 (최신순)
+  const curK = mode !== 'week' ? latestK : rsel && B.has(rsel) && (mode === 'year' ? /^\d{4}$/.test(rsel) : mode === 'month' ? /^\d{4}-\d\d$/.test(rsel) : /^\d{4}-\d\d-\d\d$/.test(rsel)) ? rsel : latestK;
   const prvK = prevKey(curK, mode);
   const empty = { days: new Set(), sets: 0, vol: 0, estW: 0, cat: {}, ex: new Map() };
   const cur = B.get(curK) || empty, prv = B.get(prvK) || empty;
@@ -576,7 +602,7 @@ function renderReport() {
   app.innerHTML = `
     <div class="filters" style="margin-top:16px">
       ${reportTabs(mode)}
-      ${mode === 'month' ? '' : `<select id="psel" class="chip" aria-label="기간 선택">${avail.map((k) => `<option value="${k}" ${k === curK ? 'selected' : ''}>${range(k)}${k === latestK ? ' (최근)' : ''}</option>`).join('')}</select>
+      ${mode !== 'week' ? '' : `<select id="psel" class="chip" aria-label="기간 선택">${avail.map((k) => `<option value="${k}" ${k === curK ? 'selected' : ''}>${range(k)}${k === latestK ? ' (최근)' : ''}</option>`).join('')}</select>
       <button class="chip" id="pprev" ${B.has(prvK) || avail.some((k) => k < curK) ? '' : 'disabled'} aria-label="이전 기간">◀</button>
       <button class="chip" id="pnext" ${avail.some((k) => k > curK) ? '' : 'disabled'} aria-label="다음 기간">▶</button>`}
       <span class="muted" style="align-self:center;margin-left:4px">${range(curK)} vs 지난 ${unit} ${range(prvK)}${curK === latestK && mode !== 'week' ? `, ${fmtD(D.sessions.at(-1).date)}까지 기록` : ''}</span></div>
@@ -589,7 +615,7 @@ function renderReport() {
     <div class="row2">
       <div class="card"><div class="chart-head"><h2>${mode === 'year' ? '연도별' : mode === 'month' ? '월별 (전체 기간)' : '최근 12주'} 추이 <span class="muted">${mode === 'week' ? '(선택한 주까지)' : '(진한 막대 = 선택한 기간)'}</span></h2>
         <div class="key"><span><i class="fill"></i>총 볼륨 (막대)</span><span><i></i>운동한 날 (선)</span></div></div>
-        <div class="chart-box" style="height:300px"><canvas id="r1" role="img" aria-label="기간별 볼륨과 운동한 날"></canvas></div></div>
+        <div class="cscroll"><div class="chart-box" style="height:300px;--minw:${keys.length * 34 + 80}px"><canvas id="r1" role="img" aria-label="기간별 볼륨과 운동한 날"></canvas></div></div></div>
       <div class="card"><div class="chart-head"><h2>부위별 세트 수, 이번 vs 지난 ${unit}</h2><span class="muted">진한 색 = 이번, 연한 색 = 지난</span></div>
         <div class="chart-box" style="height:${60 + shown.length * 44}px"><canvas id="r2" role="img" aria-label="부위별 세트 수 비교"></canvas></div></div>
       <div class="card"><div class="chart-head"><h2>운동별 비교</h2><span class="muted">볼륨은 무게 추정 세트 제외, 연속/콤보 운동 제외</span></div>
@@ -599,7 +625,7 @@ function renderReport() {
     </div>`;
   bindReportTabs();
   const go = (k) => { rsel = k === latestK ? null : k; setHash(); render(); };
-  if (mode !== 'month') {
+  if (mode === 'week') {
     document.getElementById('psel').onchange = (e) => go(e.target.value);
     document.getElementById('pprev').onclick = () => { const k = avail.find((x) => x < curK); if (k) go(k); };
     document.getElementById('pnext').onclick = () => { const k = [...avail].reverse().find((x) => x > curK); if (k) go(k); };
@@ -641,7 +667,7 @@ function bindReportTabs() {
   app.querySelectorAll('[data-rr]').forEach((b) => (b.onclick = () => { rrange = b.dataset.rr === 'true'; rsel = null; rfrom = rto = null; setHash(); render(); }));
 }
 function renderRange() {
-  const B = aggregate('month'), latestK = bucketKey(D.sessions.at(-1).date, 'month');
+  const B = aggregate('month'), latestK = [...B.keys()].filter((k) => B.get(k).sets > 0).sort().at(-1) || bucketKey(D.sessions.at(-1).date, 'month'); // 마지막으로 운동한 달
   const first = [...B.keys()].sort()[0];
   const all = []; for (let k = latestK; k >= first; k = prevKey(k, 'month')) all.unshift(k); // 기록 사이 빈 달 포함
   const clamp = (k, d) => (k && all.includes(k) ? k : d);
@@ -681,7 +707,7 @@ function renderRange() {
     <div class="row2">
       <div class="card"><div class="chart-head"><h2>월별 추이 <span class="muted">(선택한 기간)</span></h2>
         <div class="key"><span><i class="fill"></i>총 볼륨 (막대)</span><span><i></i>운동한 날 (선)</span></div></div>
-        <div class="chart-box" style="height:300px"><canvas id="r1" role="img" aria-label="월별 볼륨과 운동한 날"></canvas></div></div>
+        <div class="cscroll"><div class="chart-box" style="height:300px;--minw:${keys.length * 34 + 80}px"><canvas id="r1" role="img" aria-label="월별 볼륨과 운동한 날"></canvas></div></div></div>
       <div class="card"><div class="chart-head"><h2>부위별 세트 수, 월별</h2><span class="muted">같은 부위 안에서 연한 색 → 진한 색 = 이른 달 → 늦은 달</span></div>
         <div class="chart-box" style="height:${60 + shown.length * Math.max(34, n * 13 + 14)}px"><canvas id="r2" role="img" aria-label="부위별 월별 세트 수"></canvas></div></div>
       <div class="card"><div class="chart-head"><h2>월별 비교</h2></div>
@@ -762,7 +788,8 @@ function renderCalendar() {
       <div class="tscroll"><table class="sets"><thead><tr><th>운동</th>${Array.from({ length: NS }, (_, i) => `<th class="sc">${i + 1}세트</th>`).join('')}</tr></thead><tbody>
       ${exs.map((e) => `<tr><td><i class="dot" style="background:${catColor(e.categories[0] || '기타')}"></i> ${e.chainedTo != null ? '+ ' : ''}${byEx.has(e.name) && !e.combo && e.chainedTo == null ? `<a href="#ex=${encodeURIComponent(e.name)}" data-ex="${esc(e.name)}">${esc(e.name)}</a>` : esc(e.name)}</td>
         ${Array.from({ length: NS }, (_, i) => `<td class="sc">${e.sets[i] ? esc(e.sets[i].raw) : ''}</td>`).join('')}</tr>`).join('')}
-      </tbody></table></div></div>`;
+      </tbody></table></div>
+      ${list.map((s) => { const sm = window.WF_SUMMARY?.[s.id]; return sm ? `<div class="aisum"><h3>🤖 AI 요약 <span class="muted">${esc(s.title)}</span></h3>${sm.map((x) => `<div class="st">${esc(x.title)}</div><ul>${x.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`).join('')}</div>` : ''; }).join('')}</div>`;
   })() : '';
 
   app.innerHTML = `
