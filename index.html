@@ -5,6 +5,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>핏로그 - 운동별 성장</title>
+<link rel="icon" type="image/png" href="icon-180.png" />
+<link rel="apple-touch-icon" href="icon-180.png" />
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" integrity="sha384-NrKB+u6Ts6AtkIhwPixiKTzgSKNblyhlk0Sohlgar9UHUBzai/sgnNNWWd291xqt" crossorigin="anonymous"></script>
 <script src="muscles.js"></script>
 <script src="muscle3d.js" defer></script>
@@ -53,6 +55,10 @@
   h1 .slogan { font-weight: 600; }
   h1 .brand { font-weight: 800; }
   .blue { color: var(--c1); }
+  .up { color: var(--c8); }
+  .down { color: var(--c1); }
+  .tile .value { color: var(--c1); }
+  .tile .value .keep { color: var(--text-primary); }
   .ex-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 16px 0 12px; }
   .ex-title { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
   .ex-main { font-size: 14px; color: var(--text-secondary); }
@@ -86,7 +92,21 @@
   .empty { padding: 48px; text-align: center; color: var(--text-secondary); }
   .plate { font-size: .6em; font-weight: 500; color: var(--text-secondary); }
   td .plate { font-size: 1em; }
-  .tabs { display: flex; gap: 8px; margin: 18px 0 0; }
+  .tabs { display: flex; gap: 4px; margin: 18px 0 0; padding: 4px; background: var(--grid); border-radius: 14px; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: 1 1 auto; white-space: nowrap; border: 0; background: transparent; color: var(--text-secondary); border-radius: 10px; padding: 9px 16px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .tab[aria-pressed="true"] { background: var(--surface-1); color: var(--text-primary); box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+  .ftoggle { display: none; width: 100%; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 13px; padding: 8px 12px; border-radius: 10px; }
+  @media (max-width: 640px) {
+    .viz-root { padding: 20px 14px; }
+    .tab { padding: 9px 10px; font-size: 13px; }
+    .ftoggle { display: flex; }
+    #filters { display: none; }
+    #filters.open { display: grid; }
+    .groups .group { flex-direction: column; gap: 4px; }
+    .groups .group .gname { flex: none; padding-top: 0; }
+    .ex-title { font-size: 22px; }
+  }
   .groups { margin: 16px 0; display: grid; gap: 10px; }
   .group { display: flex; gap: 10px; align-items: flex-start; }
   .group .gname { flex: 0 0 104px; font-size: 12px; color: var(--text-secondary); padding-top: 7px; display: flex; align-items: center; gap: 6px; }
@@ -122,10 +142,11 @@
 <body>
 <div class="viz-root">
   <header>
-    <h1><span class="slogan">득근득근,</span> <span class="brand">✨핏로그✨</span> <span class="muted" style="font-size:15px;font-weight:500">운동별 성장</span></h1>
+    <h1><span class="slogan">득근득근,</span> <span class="brand">✨핏로그✨</span></h1>
     <span class="muted" id="meta"></span>
   </header>
   <div class="tabs" id="tabs" role="tablist"></div>
+  <button class="chip ftoggle" id="ftoggle" aria-controls="filters" aria-expanded="false"></button>
   <div class="groups" id="filters" role="toolbar" aria-label="운동 선택"></div>
   <div id="app"></div>
 </div>
@@ -200,7 +221,8 @@ const ko = (a, b) => a.localeCompare(b, 'ko');
 const catByName = new Map();
 for (const s of D.sessions) for (const e of s.exercises) if (!e.combo && e.chainedTo == null) catByName.set(e.name, e.categories[0] || '기타');
 
-const filters = document.getElementById('filters');
+const filters = document.getElementById('filters'), ftoggle = document.getElementById('ftoggle');
+ftoggle.onclick = () => { const o = filters.classList.toggle('open'); ftoggle.setAttribute('aria-expanded', o); };
 const hp = new URLSearchParams(location.hash.slice(1));
 let view = ['balance', 'report', 'cal'].includes(hp.get('v')) ? hp.get('v') : 'growth';
 let rperiod = ['month', 'year'].includes(hp.get('r')) ? hp.get('r') : 'week';
@@ -213,9 +235,9 @@ let m3open = hp.get('mx') === '1';
 const setHash = () => { location.hash = view === 'balance' ? 'v=balance' : view === 'cal' ? `v=cal${cmonth ? '&m=' + cmonth : ''}${cday ? '&d=' + cday : ''}` : view === 'report' ? `v=report&r=${rperiod}${rrange && rperiod === 'month' ? '&from=' + (rfrom || '') + '&to=' + (rto || '') : rsel ? '&p=' + rsel : ''}` : 'ex=' + encodeURIComponent(current) + (m3open ? '&mx=1' : ''); };
 
 const tabs = document.getElementById('tabs');
-[['cal', '캘린더'], ['growth', '운동별 성장'], ['balance', '부위 밸런스'], ['report', '기간 리포트']].forEach(([id, label]) => {
+[['cal', '📅 캘린더'], ['growth', '📈 운동별 성장'], ['balance', '⚖️ 부위 밸런스'], ['report', '📊 기간 리포트']].forEach(([id, label]) => {
   const b = document.createElement('button');
-  b.className = 'chip'; b.textContent = label; b.dataset.view = id; b.setAttribute('role', 'tab');
+  b.className = 'tab'; b.textContent = label; b.dataset.view = id; b.setAttribute('role', 'tab');
   b.onclick = () => { view = id; setHash(); render(); };
   tabs.appendChild(b);
 });
@@ -241,7 +263,9 @@ let chart, showTable = true, balCharts = [];
 const destroyCharts = () => { window.WFMuscle?.heatDispose(); chart?.destroy(); chart = null; balCharts.forEach((c) => c.destroy()); balCharts = []; };
 function render() {
   destroyCharts();
-  tabs.querySelectorAll('.chip').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === view));
+  tabs.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === view));
+  filters.classList.remove('open');
+  ftoggle.hidden = view !== 'growth'; ftoggle.setAttribute('aria-expanded', 'false'); ftoggle.innerHTML = `<span>운동 선택: <b>${esc(current || '')}</b></span><span aria-hidden="true">▾</span>`;
   filters.hidden = view !== 'growth';
   document.title = '핏로그 - ' + ({ growth: '운동별 성장', balance: '부위 밸런스', report: '기간 리포트', cal: '캘린더' })[view];
   if (view === 'balance') renderBalance(); else if (view === 'report') renderReport(); else if (view === 'cal') renderCalendar(); else renderGrowth();
@@ -271,7 +295,7 @@ function renderGrowth() {
     </div>
     <div class="tiles">
       <div class="card tile"><div class="label">처음 → 최고 무게</div>
-        <div class="value">${kg(first.real.top)} → <span class="blue">${kg(last.real.top)}</span></div>
+        <div class="value"><span class="keep">${kg(first.real.top)}</span> → ${kg(last.real.top)}</div>
         <div class="sub">${eqT === 'asis' || first.equipment === 'asis' || last.equipment === 'asis' ? '' : `${PLATE_LABEL[eqT]} ${first.real.plate} → ${last.real.plate}, `}${diff >= 0 ? '+' : ''}${diff}kg</div>${note(nEstW)}</div>
       <div class="card tile"><div class="label">최고 기록</div>
         <div class="value blue">${best ? `${kg(best.full.top)} × ${best.full.reps}` : '-'}</div>
@@ -298,7 +322,7 @@ function renderGrowth() {
     const NS = Math.max(...pts.map((p) => p.sets.length));
     document.getElementById('table').innerHTML = `<div class="tscroll"><table class="sets"><thead><tr><th>날짜</th><th>구분</th><th>최고 (총무게 / 원판)</th>${Array.from({ length: NS }, (_, i) => `<th class="sc">${i + 1}세트</th>`).join('')}</tr></thead><tbody>
       ${pts.slice().reverse().map((p) => `<tr><td><a href="${p.url}" target="_blank">${p.date}</a></td><td>${p.kind}</td>
-      <td>${both(p)} × ${p.topReps}${p.pr ? ' ▲' : ''}${p.est ? ' <span class="muted">(무게 추정)</span>' : p.repsEst ? ' <span class="muted">(횟수 추정)</span>' : ''}</td>${Array.from({ length: NS }, (_, i) => `<td class="sc">${p.sets[i] ? esc(p.sets[i].raw) : ''}</td>`).join('')}</tr>`).join('')}
+      <td>${both(p)} × ${p.topReps}${p.pr ? ' <span class="up">▲</span>' : ''}${p.est ? ' <span class="muted">(무게 추정)</span>' : p.repsEst ? ' <span class="muted">(횟수 추정)</span>' : ''}</td>${Array.from({ length: NS }, (_, i) => `<td class="sc">${p.sets[i] ? esc(p.sets[i].raw) : ''}</td>`).join('')}</tr>`).join('')}
       </tbody></table></div>`;
   }
   draw(pts, best);
@@ -498,9 +522,9 @@ const prevKey = (k, mode) => {
   if (mode === 'month') { let [y, m] = k.split('-').map(Number); m--; if (!m) { m = 12; y--; } return `${y}-${String(m).padStart(2, '0')}`; }
   return new Date(Date.parse(k) - 7 * DAY).toISOString().slice(0, 10);
 };
-const bucketLabel = (k, mode) => (mode === 'year' ? k + '년' : mode === 'month' ? `${k.slice(2, 4)}.${Number(k.slice(5))}` : `${Number(k.slice(5, 7))}/${Number(k.slice(8))}~`);
+const bucketLabel = (k, mode) => (mode === 'year' ? k.slice(2) + '년' : mode === 'month' ? `${k.slice(2, 4)}.${Number(k.slice(5))}` : `${Number(k.slice(5, 7))}/${Number(k.slice(8))}~`);
 const fmtVol = (v) => (v >= 1000 ? `${(v / 1000).toFixed(1)}t` : `${Math.round(v)}kg`);
-const delta = (a, b, f = (x) => x) => (a === b ? '지난 기간과 같음' : `${a > b ? '▲' : '▼'} ${f(Math.abs(a - b))}`);
+const delta = (a, b, f = (x) => x) => (a === b ? '지난 기간과 같음' : `${a > b ? '<span class="up">▲</span>' : '<span class="down">▼</span>'} ${f(Math.abs(a - b))}`);
 function aggregate(mode) {
   const B = new Map();
   const bucket = (k) => { if (!B.has(k)) B.set(k, { days: new Set(), sets: 0, vol: 0, estW: 0, cat: {}, ex: new Map() }); return B.get(k); };
@@ -527,11 +551,11 @@ function renderReport() {
   const B = aggregate(mode);
   const latestK = bucketKey(D.sessions.at(-1).date, mode);
   const avail = [...B.keys()].sort().reverse();                 // 기록이 있는 기간 (최신순)
-  const curK = rsel && B.has(rsel) && (mode === 'year' ? /^\d{4}$/.test(rsel) : mode === 'month' ? /^\d{4}-\d\d$/.test(rsel) : /^\d{4}-\d\d-\d\d$/.test(rsel)) ? rsel : latestK;
+  const curK = mode === 'month' ? latestK : rsel && B.has(rsel) && (mode === 'year' ? /^\d{4}$/.test(rsel) : mode === 'month' ? /^\d{4}-\d\d$/.test(rsel) : /^\d{4}-\d\d-\d\d$/.test(rsel)) ? rsel : latestK;
   const prvK = prevKey(curK, mode);
   const empty = { days: new Set(), sets: 0, vol: 0, estW: 0, cat: {}, ex: new Map() };
   const cur = B.get(curK) || empty, prv = B.get(prvK) || empty;
-  const range = (k) => (mode === 'year' ? `${k}년` : mode === 'month' ? `${k.slice(0, 4)}.${Number(k.slice(5))}월` : `${fmtD(k)} ~ ${fmtD(new Date(Date.parse(k) + 6 * DAY).toISOString().slice(0, 10))}`);
+  const range = (k) => (mode === 'year' ? `${k.slice(2)}년` : mode === 'month' ? `${k.slice(2, 4)}년 ${Number(k.slice(5))}월` : `${fmtD(k)} ~ ${fmtD(new Date(Date.parse(k) + 6 * DAY).toISOString().slice(0, 10))}`);
   const ncat = (b) => Object.keys(b.cat).filter((c) => b.cat[c] > 0).length;
   // 추이: 월간/연간은 첫 기록~마지막 기록 전체, 주간은 선택한 주까지 최근 12주 (선택 기간은 진하게)
   const keys = []; for (let k = mode === 'week' ? curK : latestK, i = 0; k >= avail.at(-1) && (mode !== 'week' || i < NTR); i++, k = prevKey(k, mode)) keys.unshift(k);
@@ -548,9 +572,9 @@ function renderReport() {
   app.innerHTML = `
     <div class="filters" style="margin-top:16px">
       ${reportTabs(mode)}
-      <select id="psel" class="chip" aria-label="기간 선택">${avail.map((k) => `<option value="${k}" ${k === curK ? 'selected' : ''}>${range(k)}${k === latestK ? ' (최근)' : ''}</option>`).join('')}</select>
+      ${mode === 'month' ? '' : `<select id="psel" class="chip" aria-label="기간 선택">${avail.map((k) => `<option value="${k}" ${k === curK ? 'selected' : ''}>${range(k)}${k === latestK ? ' (최근)' : ''}</option>`).join('')}</select>
       <button class="chip" id="pprev" ${B.has(prvK) || avail.some((k) => k < curK) ? '' : 'disabled'} aria-label="이전 기간">◀</button>
-      <button class="chip" id="pnext" ${avail.some((k) => k > curK) ? '' : 'disabled'} aria-label="다음 기간">▶</button>
+      <button class="chip" id="pnext" ${avail.some((k) => k > curK) ? '' : 'disabled'} aria-label="다음 기간">▶</button>`}
       <span class="muted" style="align-self:center;margin-left:4px">${range(curK)} vs 지난 ${unit} ${range(prvK)}${curK === latestK && mode !== 'week' ? `, ${fmtD(D.sessions.at(-1).date)}까지 기록` : ''}</span></div>
     <div class="tiles">
       <div class="card tile"><div class="label">운동한 날</div><div class="value">${cur.days.size}일</div><div class="sub">${delta(cur.days.size, prv.days.size, (x) => x + '일')} (지난 ${unit} ${prv.days.size}일)</div></div>
@@ -571,9 +595,11 @@ function renderReport() {
     </div>`;
   bindReportTabs();
   const go = (k) => { rsel = k === latestK ? null : k; setHash(); render(); };
-  document.getElementById('psel').onchange = (e) => go(e.target.value);
-  document.getElementById('pprev').onclick = () => { const k = avail.find((x) => x < curK); if (k) go(k); };
-  document.getElementById('pnext').onclick = () => { const k = [...avail].reverse().find((x) => x > curK); if (k) go(k); };
+  if (mode !== 'month') {
+    document.getElementById('psel').onchange = (e) => go(e.target.value);
+    document.getElementById('pprev').onclick = () => { const k = avail.find((x) => x < curK); if (k) go(k); };
+    document.getElementById('pnext').onclick = () => { const k = [...avail].reverse().find((x) => x > curK); if (k) go(k); };
+  }
   app.querySelectorAll('[data-ex]').forEach((a) => (a.onclick = (ev) => { ev.preventDefault(); current = a.dataset.ex; view = 'growth'; setHash(); render(); }));
 
   const surface = css('--surface-1'), sec = css('--text-secondary'), prim = css('--text-primary'), grid = css('--grid'), blue = css('--series-1'), orange = css('--c2');
@@ -615,10 +641,10 @@ function renderRange() {
   const first = [...B.keys()].sort()[0];
   const all = []; for (let k = latestK; k >= first; k = prevKey(k, 'month')) all.unshift(k); // 기록 사이 빈 달 포함
   const clamp = (k, d) => (k && all.includes(k) ? k : d);
-  let to = clamp(rto, latestK), from = clamp(rfrom, (() => { let k = to; for (let i = 0; i < 5 && k > first; i++) k = prevKey(k, 'month'); return k; })());
+  let to = clamp(rto, latestK), from = clamp(rfrom, all.includes('2025-03') ? '2025-03' : first);
   if (from > to) [from, to] = [to, from];
   const keys = all.filter((k) => k >= from && k <= to), n = keys.length;
-  const mlabel = (k) => `${k.slice(0, 4)}년 ${Number(k.slice(5))}월`;
+  const mlabel = (k) => `${k.slice(2, 4)}년 ${Number(k.slice(5))}월`;
   const empty = { days: new Set(), sets: 0, vol: 0, estW: 0, cat: {}, ex: new Map() };
   const get = (k) => B.get(k) || empty, f = get(keys[0]), l = get(keys.at(-1));
   const sum = (fn) => keys.reduce((a, k) => a + fn(get(k)), 0);
@@ -672,7 +698,7 @@ function renderRange() {
   const tip = { backgroundColor: surface, titleColor: prim, bodyColor: prim, borderColor: css('--border'), borderWidth: 1, padding: 10 };
   balCharts.push(new Chart(document.getElementById('r1'), {
     data: { labels: keys.map((k) => bucketLabel(k, 'month')), datasets: [
-      { type: 'bar', label: '총 볼륨', data: keys.map((k) => Math.round(get(k).vol)), backgroundColor: blue, borderRadius: 4, yAxisID: 'y' },
+      { type: 'bar', label: '총 볼륨', data: keys.map((k) => Math.round(get(k).vol)), backgroundColor: keys.map((k) => (k === latestK ? blue : css('--series-1-soft'))), borderColor: blue, borderWidth: 1, borderRadius: 4, yAxisID: 'y' },
       { type: 'line', label: '운동한 날', data: keys.map((k) => get(k).days.size), borderColor: orange, backgroundColor: orange, borderWidth: 2, pointRadius: 3.5, tension: 0, yAxisID: 'y2' },
     ] },
     options: { maintainAspectRatio: false, animation: { duration: 250 }, interaction: { mode: 'index', intersect: false },
@@ -727,7 +753,7 @@ function renderCalendar() {
   }
   const detail = sel ? (() => {
     const list = byDate.get(sel), inf = info(list), exs = list.flatMap((s) => s.exercises), NS = Math.max(1, ...exs.map((e) => e.sets.length));
-    return `<div class="card" style="margin-top:12px"><div class="chart-head"><h2>${sel.slice(0, 4)}년 ${Number(sel.slice(5, 7))}월 ${Number(sel.slice(8))}일 ${list.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener" class="muted">${esc(s.title)} (${esc(s.kind)}) ↗</a>`).join(' ')}</h2>
+    return `<div class="card" style="margin-top:12px"><div class="chart-head"><h2>${sel.slice(2, 4)}년 ${Number(sel.slice(5, 7))}월 ${Number(sel.slice(8))}일 ${list.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener" class="muted">${esc(s.title)} (${esc(s.kind)}) ↗</a>`).join(' ')}</h2>
       <span class="muted">${inf.sets}세트</span></div>
       <div class="tscroll"><table class="sets"><thead><tr><th>운동</th>${Array.from({ length: NS }, (_, i) => `<th class="sc">${i + 1}세트</th>`).join('')}</tr></thead><tbody>
       ${exs.map((e) => `<tr><td><i class="dot" style="background:${catColor(e.categories[0] || '기타')}"></i> ${e.chainedTo != null ? '+ ' : ''}${byEx.has(e.name) && !e.combo && e.chainedTo == null ? `<a href="#ex=${encodeURIComponent(e.name)}" data-ex="${esc(e.name)}">${esc(e.name)}</a>` : esc(e.name)}</td>
@@ -738,7 +764,7 @@ function renderCalendar() {
   app.innerHTML = `
     <div class="filters" style="margin-top:16px">
       <button class="chip" id="cprev" ${mk > first ? '' : 'disabled'} aria-label="이전 달">◀</button>
-      <select id="csel" class="chip" aria-label="월 선택">${[...months].reverse().map((k) => `<option value="${k}" ${k === mk ? 'selected' : ''}>${k.slice(0, 4)}년 ${Number(k.slice(5))}월</option>`).join('')}</select>
+      <select id="csel" class="chip" aria-label="월 선택">${[...months].reverse().map((k) => `<option value="${k}" ${k === mk ? 'selected' : ''}>${k.slice(2, 4)}년 ${Number(k.slice(5))}월</option>`).join('')}</select>
       <button class="chip" id="cnext" ${mk < latest ? '' : 'disabled'} aria-label="다음 달">▶</button>
       <span class="muted" style="align-self:center;margin-left:4px">날짜를 누르면 그날 기록이 아래에 나와요</span></div>
     <div class="tiles">
@@ -746,7 +772,7 @@ function renderCalendar() {
       <div class="card tile"><div class="label">총 세트</div><div class="value">${mInfo.sets}</div></div>
       <div class="card tile"><div class="label">PT / 자유</div><div class="value">${mDays.flatMap((d) => byDate.get(d)).filter((s) => s.kind === 'PT').length} / ${mDays.flatMap((d) => byDate.get(d)).filter((s) => s.kind !== 'PT').length}</div></div>
     </div>
-    <div class="card"><div class="cal" role="grid" aria-label="${Y}년 ${M}월 운동 캘린더">
+    <div class="card"><div class="cal" role="grid" aria-label="${String(Y).slice(2)}년 ${M}월 운동 캘린더">
       ${['월', '화', '수', '목', '금', '토', '일'].map((w) => `<div class="wd">${w}</div>`).join('')}${cells}</div>
       <div class="legend" style="margin-top:12px">${CATS.filter((c) => mInfo.cat[c]).map((c) => `<span><i class="dot" style="background:${catColor(c)}"></i> ${esc(c)} ${mInfo.cat[c]}세트</span>`).join('')}</div></div>
     ${detail}`;
