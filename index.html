@@ -123,8 +123,6 @@
   .groups { margin: 16px 0; display: grid; gap: 10px; }
   .group { display: flex; gap: 10px; align-items: flex-start; }
   .group .gname { flex: 0 0 104px; font-size: 12px; color: var(--text-secondary); padding-top: 7px; display: flex; align-items: center; gap: 6px; }
-  .group .mlab { flex-basis: 100%; font-size: 11px; color: var(--text-secondary); margin: 4px 0 -2px 2px; }
-  .group .mlab:first-child { margin-top: 0; }
   .group .chips { display: flex; gap: 6px; flex-wrap: wrap; }
   .dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; flex: none; }
   .row2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; }
@@ -301,14 +299,7 @@ CATS.forEach((cat) => {
   if (!items.length) return;
   const g = document.createElement('div'); g.className = 'group';
   g.innerHTML = `<div class="gname"><i class="dot" style="background:${catColor(cat)}"></i>${esc(cat)}</div><div class="chips"></div>`;
-  let lastM;
   items.forEach(([name, pts]) => {
-    const mm = mainMuscle(name);
-    if (mm !== lastM) {
-      lastM = mm;
-      const lab = window.WF_MUSCLES?.labels[mm];
-      if (lab) { const l = document.createElement('div'); l.className = 'mlab'; l.textContent = lab; g.querySelector('.chips').appendChild(l); }
-    }
     const b = document.createElement('button');
     b.className = 'chip';
     b.innerHTML = `${esc(name)}<span class="n">${pts.length}</span>`;
