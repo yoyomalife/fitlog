@@ -71,11 +71,12 @@
       this.renderer.domElement.setAttribute('role', 'img'); this.renderer.domElement.setAttribute('aria-label', opts.label || '3D 근육 모델');
       this.scene = new THREE.Scene();
       this.cam = new THREE.PerspectiveCamera(32, w / h, 0.05, 20);
-      this.target = new THREE.Vector3(0, 0.84, 0);
+      this.target = new THREE.Vector3(0, 0.78, 0);
       this.scene.add(new THREE.HemisphereLight(0xffffff, 0x667788, 0.85));
       const dl = new THREE.DirectionalLight(0xffffff, 0.8); dl.position.set(0.5, 1, 1.5); this.cam.add(dl); this.scene.add(this.cam);
       this.ctl = new THREE.OrbitControls(this.cam, this.renderer.domElement);
       this.ctl.target.copy(this.target); this.ctl.enableDamping = true; this.ctl.enablePan = false; this.ctl.minDistance = 0.8; this.ctl.maxDistance = 5;
+      this.ctl.addEventListener('start', () => { this.touched = true; });
       this.meshes = new Map();
       for (const [id, { g, meta }] of geoms) {
         const mat = new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.6, metalness: 0, transparent: true, side: THREE.DoubleSide });
@@ -98,9 +99,13 @@
       const loop = () => { if (this.disposed) return; this.ctl.update(); this.renderer.render(this.scene, this.cam); this.raf = requestAnimationFrame(loop); };
       loop();
     }
-    resize() { const w = this.host.clientWidth, h = this.host.clientHeight; if (!w || !h) return; this.renderer.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
-    view(name) {
-      const d = 3.3, y = 0.86, pos = { front: [0, y, d], back: [0, y, -d], side: [d, y, 0] }[name] || [0, y, d];
+    resize() { const w = this.host.clientWidth, h = this.host.clientHeight; if (!w || !h) return; this.renderer.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); if (!this.touched) this.view(this.curView); }
+    view(name, fit = true) { // 몸 전체가 화면 높이에 꽉 차도록 거리 계산
+      this.curView = name || 'front'; this.touched = false;
+      const t = Math.tan(THREE.MathUtils.degToRad(this.cam.fov / 2));
+      const need = this.curView === 'side' ? 0.5 : 1.0; // 가로로 필요한 폭(m)
+      const d = Math.max(1.92 / 2 / t, need / (2 * t * this.cam.aspect)), y = 0.78;
+      const pos = { front: [0, y, d], back: [0, y, -d], side: [d, y, 0] }[this.curView];
       this.cam.position.set(...pos); this.ctl.target.copy(this.target); this.ctl.update();
     }
     // state: Map id → { p:1 } | { s:1 } | { v: 0..1 }
@@ -125,7 +130,7 @@
     dispose() { this.disposed = true; cancelAnimationFrame(this.raf); this.ro.disconnect(); this.ctl.dispose(); this.renderer.dispose(); this.renderer.domElement.remove(); }
   }
 
-  const themeColors = (css) => ({ primary: css('--c3') || '#00b894', secondary: css('--c4') || '#f2a600', low: css('--c4') || '#f2a600', high: css('--c8') || '#ec4647' });
+  const themeColors = (css) => ({ primary: css('--c8') || '#ec4647', secondary: css('--c4') || '#f2a600', low: css('--c4') || '#f2a600', high: css('--c8') || '#ec4647' });
   const labelOf = (id) => window.WF_MUSCLES?.labels?.[id] || geoms?.get(id)?.meta.label || id;
 
   const toolsHtml = '<button class="chip" data-v="front">앞</button><button class="chip" data-v="back">뒤</button><button class="chip" data-v="side">옆</button>';
