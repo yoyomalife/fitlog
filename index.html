@@ -160,6 +160,7 @@
   table.cmp.ex th:first-child, table.cmp.ex td:first-child { width: auto; }
   table.cmp.ex th:not(:first-child), table.cmp.ex td:not(:first-child) { width: 96px; }
   table.cmp.ex th:last-child, table.cmp.ex td:last-child { width: 130px; }
+  table.cmp.ex td:nth-child(3) { font-weight: 600; }
   table.cmp.m th:first-child, table.cmp.m td:first-child { width: 80px; }
   table.cmp.m th:nth-child(2), table.cmp.m td:nth-child(2) { width: 104px; }
   table.cmp td:first-child { overflow: hidden; text-overflow: ellipsis; }
@@ -805,6 +806,7 @@ function aggregate(mode) {
       const lb = LOWER_BETTER.has(e.name);
       for (const x of e.sets) { // 최고 세트: 무게가 추정인 세트는 제외
         if (x.total == null || x.reps == null || x.estW) continue;
+        if (!lb && x.total > 0 && x.reps > 0) m.e1rm = Math.max(m.e1rm || 0, x.total * (1 + x.reps / 30)); // 추정 1RM (Epley)
         const bt = m.best, better = !bt || (lb ? x.total < bt.total : x.total > bt.total) || (x.total === bt.total && x.reps > bt.reps);
         if (better) m.best = { total: x.total, reps: x.reps, lb };
       }
@@ -830,18 +832,19 @@ function renderReport() {
   const estNote = cur.estW ? `<div class="sub" style="margin-top:2px">무게 추정 ${cur.estW}세트 제외</div>` : '';
 
   const exNames = new Set([...cur.ex.keys(), ...prv.ex.keys()]);
-  const EXM = { vol: '볼륨', sets: '세트', best: '최고' };
-  const val = (x) => (!x ? '-' : exMetric === 'vol' ? fmtVol(x.vol) : exMetric === 'sets' ? `${x.n}세트` : x.best ? `${x.best.total}kg×${x.best.reps}` : '-');
+  const EXM = { vol: '볼륨', sets: '세트', best: '최고', e1rm: '추정 1RM' };
+  const val = (x) => (!x ? '-' : exMetric === 'vol' ? fmtVol(x.vol) : exMetric === 'sets' ? `${x.n}세트` : exMetric === 'e1rm' ? (x.e1rm ? `${Math.round(x.e1rm * 2) / 2}kg` : '-') : x.best ? `${x.best.total}kg×${x.best.reps}` : '-');
   const chg = (a, p) => {
     if (exMetric === 'vol') return delta(a.vol, p.vol, fmtVol);
     if (exMetric === 'sets') return delta(a.n, p.n, (v) => `${v}세트`);
+    if (exMetric === 'e1rm') return a.e1rm && p.e1rm ? delta(Math.round(a.e1rm * 2) / 2, Math.round(p.e1rm * 2) / 2, (v) => `${v}kg`) : '<span class="muted">-</span>';
     if (!a.best || !p.best) return '<span class="muted">-</span>';
     return a.best.lb ? delta(p.best.total, a.best.total, (v) => `${v}kg`) : delta(a.best.total, p.best.total, (v) => `${v}kg`);
   };
   const rows = (c) => [...exNames].filter((n) => (cur.ex.get(n) || prv.ex.get(n)).cat === c).sort(ko).map((n) => {
     const a = cur.ex.get(n), p = prv.ex.get(n);
     const d = a && p ? chg(a, p) : a ? '<span class="tag new" title="지난 기간엔 안 함">NEW</span>' : '<span class="tag skip" title="이번 기간엔 안 함">쉼</span>';
-    return `<tr${a ? '' : ' class="skipped"'}><td><a href="#ex=${encodeURIComponent(n)}" data-ex="${esc(n)}">${esc(n)}</a></td><td class="num">${val(a)}</td><td class="num">${val(p)}</td><td>${d}</td></tr>`;
+    return `<tr${a ? '' : ' class="skipped"'}><td><a href="#ex=${encodeURIComponent(n)}" data-ex="${esc(n)}">${esc(n)}</a></td><td class="num">${val(p)}</td><td class="num">${val(a)}</td><td>${d}</td></tr>`;
   }).join('');
 
   const exGridHTML = () => {
@@ -849,7 +852,7 @@ function renderReport() {
     if (!blocks.length) return '<div class="muted">두 기간 모두 기록이 없어요.</div>';
     const total = blocks.reduce((t, x) => t + x.n + 1, 0), cols = [[], []]; let acc = 0;
     for (const x of blocks) { cols[acc + (x.n + 1) / 2 <= total / 2 ? 0 : 1].push(x); acc += x.n + 1; }
-    return cols.filter((col) => col.length).map((col) => `<div class="tscroll"><table class="cmp ex"><thead><tr><th>운동</th><th class="num">이번 ${unit}</th><th class="num">지난 ${unit}</th><th>변화</th></tr></thead><tbody>
+    return cols.filter((col) => col.length).map((col) => `<div class="tscroll"><table class="cmp ex"><thead><tr><th>운동</th><th class="num">지난 ${unit}</th><th class="num">이번 ${unit}</th><th>변화</th></tr></thead><tbody>
       ${col.map(({ c, r }) => `<tr class="cat"><td colspan="4"><i class="dot" style="background:${catColor(c)}"></i> ${esc(c)}, ${cur.cat[c] || 0}세트</td></tr>${r}`).join('')}</tbody></table></div>`).join('');
   };
   app.innerHTML = `
@@ -871,7 +874,7 @@ function renderReport() {
         <div class="cscroll"><div class="chart-box" style="height:300px;--minw:${keys.length * 34 + 80}px"><canvas id="r1" role="img" aria-label="기간별 볼륨과 운동한 날"></canvas></div></div></div>
       <div class="card"><div class="chart-head"><h2>부위별 세트 수</h2><div class="key"><span><i class="fill"></i>이번</span><span><i></i>지난 ${unit}</span></div></div>
         <div class="chart-box" style="height:${60 + shown.length * 44}px"><canvas id="r2" role="img" aria-label="부위별 세트 수 비교"></canvas></div></div>
-      <div class="card"><div class="chart-head"><h2>운동별 비교</h2><div class="filters" style="margin:0">${Object.entries(EXM).map(([k, l]) => `<button class="chip" data-exm="${k}" aria-pressed="${k === exMetric}">${l}</button>`).join('')}</div></div>
+      <div class="card"><div class="chart-head"><h2>운동별 비교</h2><div class="filters" style="margin:0">${Object.entries(EXM).map(([k, l]) => `<button class="chip" data-exm="${k}" aria-pressed="${k === exMetric}"${k === 'e1rm' ? ' title="무게×(1+횟수÷30) 로 계산한 1회 최대 중량 추정치. 무게가 추정인 세트와 어시스트 운동은 제외"' : ''}>${l}</button>`).join('')}</div></div>
         <div class="exgrid" id="exgrid">${exGridHTML()}</div></div>
     </div>`;
   bindReportTabs();
