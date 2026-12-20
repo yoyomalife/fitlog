@@ -103,6 +103,7 @@
   .htoggle { display: flex; width: 100%; justify-content: space-between; align-items: center; font-size: 13px; padding: 8px 12px; border-radius: 10px; }
   #hbody { display: none; margin-top: 8px; }
   #hbody.open { display: block; }
+  @media (min-width: 721px) { .htoggle { display: none; } #hbody { display: block; margin-top: 0; } } /* PC: 항상 펼침, 모바일만 접힘 */
   .ftoggle { display: none; width: 100%; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 13px; padding: 8px 12px; border-radius: 10px; }
   @media (max-width: 640px) {
     .viz-root { padding: 20px 14px; }
