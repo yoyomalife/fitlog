@@ -4,7 +4,14 @@
 <meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>핏로그 - 운동별 성장</title>
+<title>득근득근, 핏로그</title>
+<meta property="og:site_name" content="득근득근, 핏로그" />
+<meta property="og:title" content="득근득근, 핏로그" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://yoyomalife.github.io/fitlog/" />
+<meta property="og:image" content="https://yoyomalife.github.io/fitlog/icon-180.png" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="득근득근, 핏로그" />
 <link rel="icon" type="image/png" href="icon-180.png" />
 <link rel="apple-touch-icon" href="icon-180.png" />
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" integrity="sha384-NrKB+u6Ts6AtkIhwPixiKTzgSKNblyhlk0Sohlgar9UHUBzai/sgnNNWWd291xqt" crossorigin="anonymous"></script>
@@ -431,7 +438,7 @@ function render() {
   filters.classList.remove('open');
   ftoggle.hidden = view !== 'growth'; ftoggle.setAttribute('aria-expanded', 'false'); ftoggle.innerHTML = `<span>운동 선택: <b>${esc(current || '')}</b></span><span aria-hidden="true">▾</span>`;
   filters.hidden = view !== 'growth';
-  document.title = '핏로그 - ' + ({ growth: '운동별 성장', balance: '부위 밸런스', report: '기간 리포트', cal: '캘린더' })[view];
+  document.title = '득근득근, 핏로그 - ' + ({ growth: '운동별 성장', balance: '부위 밸런스', report: '기간 리포트', cal: '캘린더' })[view];
   if (view === 'balance') renderBalance(); else if (view === 'report') renderReport(); else if (view === 'cal') renderCalendar(); else renderGrowth();
   document.querySelectorAll('.cscroll').forEach((s) => { s.scrollLeft = s.scrollWidth; }); // 최근(오른쪽 끝)부터 보이게
 }
