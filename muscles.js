@@ -205,17 +205,6 @@ window.WF_MUSCLES = {
     "adductor"
    ]
   },
-  "스티프 데드리프트": {
-   "primary": [
-    "hamstring",
-    "gmax"
-   ],
-   "secondary": [
-    "erector",
-    "forearm",
-    "lat"
-   ]
-  },
   "레그컬": {
    "primary": [
     "hamstring"

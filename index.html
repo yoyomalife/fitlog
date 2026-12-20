@@ -159,6 +159,10 @@
   .aisum h3 { font-size: 14px; margin: 0 0 6px; }
   .aisum ul { margin: 2px 0 8px; padding-left: 18px; font-size: 13px; }
   .aisum .st { font-weight: 600; font-size: 13px; }
+  .aisum .sl { font-size: 13px; line-height: 1.6; }
+  .aisum .b { font-weight: 700; }
+  .aisum .c-red { color: var(--c8); }
+  .aisum .c-blue { color: var(--c1); }
   table.sets th.sc, table.sets td.sc { text-align: center; white-space: nowrap; min-width: 64px; border-left: 1px solid var(--border); }
   table.sets th, table.sets td { white-space: nowrap; }
   code { background: var(--grid); padding: 1px 6px; border-radius: 4px; }
@@ -946,7 +950,7 @@ function renderCalendar() {
       ${exs.map((e) => `<tr><td><i class="dot" style="background:${catColor(e.categories[0] || '기타')}"></i> ${e.chainedTo != null ? '+ ' : ''}${byEx.has(e.name) && !e.combo && e.chainedTo == null ? `<a href="#ex=${encodeURIComponent(e.name)}" data-ex="${esc(e.name)}">${esc(e.name)}</a>` : esc(e.name)}</td>
         ${Array.from({ length: NS }, (_, i) => `<td class="sc">${e.sets[i] ? esc(e.sets[i].raw) : ''}</td>`).join('')}</tr>`).join('')}
       </tbody></table></div>
-      ${list.map((s) => { const sm = window.WF_SUMMARY?.[s.id]; return sm ? `<div class="aisum"><h3>🤖 AI 요약</h3>${sm.map((x) => `<div class="st">${esc(x.title)}</div><ul>${x.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`).join('')}</div>` : ''; }).join('')}</div>`;
+      ${list.map((s) => { const sm = window.WF_SUMMARY?.[s.id]; return sm ? `<div class="aisum"><h3>🤖 AI 요약</h3>${sm.map((l) => `<div class="sl">${l.map(([t, c, b]) => `<span class="${c === 'red' ? 'c-red' : c === 'blue' ? 'c-blue' : ''}${b ? ' b' : ''}">${esc(t)}</span>`).join('')}</div>`).join('')}</div>` : ''; }).join('')}</div>`;
   })() : '';
 
   app.innerHTML = `
