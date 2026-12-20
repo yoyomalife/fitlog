@@ -473,6 +473,21 @@ window.WF_MUSCLES = {
     "pec"
    ]
   },
+  "클린앤프레스": {
+   "primary": [
+    "gmax",
+    "hamstring",
+    "trap",
+    "delt_f"
+   ],
+   "secondary": [
+    "quad",
+    "erector",
+    "delt_s",
+    "triceps",
+    "forearm"
+   ]
+  },
   "OHP": {
    "primary": [
     "delt_f",
