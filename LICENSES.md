@@ -1,3 +1,13 @@
+---
+title: "LICENSES"
+description: "핏로그 대시보드에 사용한 서드파티 라이선스"
+type: 참고
+created: 2026-12-19
+updated: 2026-12-19
+tags:
+  - 앱개발
+  - 라이선스
+---
 # 서드파티 라이선스
 
 - **BodyParts3D** (`muscle_model.js`의 3D 근육 모델): "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International". 원본 OBJ를 합치고 단순화(정점 클러스터링)해 변환함. 광배근·복직근은 원본에 없어 피부 메시 위 근사 영역으로 만들었음. 출처: https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html

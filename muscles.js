@@ -341,6 +341,9 @@ window.WF_MUSCLES = {
     "triceps"
    ]
   },
+  "체스트 프레스-덤벨-플랫": {"primary": ["pec"], "secondary": ["delt_f", "triceps"]},
+  "체스트 프레스-덤벨-인클라인": {"primary": ["pec", "delt_f"], "secondary": ["triceps"]},
+  "체스트 프레스-덤벨-디클라인": {"primary": ["pec"], "secondary": ["delt_f", "triceps"]},
   "체스트 프레스-덤벨": {
    "primary": [
     "pec"

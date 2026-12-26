@@ -246,6 +246,7 @@
 
 <script type="text/plain" id="app-main">
 const D = window.WF_DATA;
+const disp = (n) => D.labels?.[n] || n; // 표시 이름 (분류·정렬·주소는 내부 이름)
 const app = document.getElementById('app');
 const css = (v) => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(v).trim();
 const fmtD = (d) => d.slice(2).replaceAll('-', '.');
@@ -379,7 +380,7 @@ CATS.forEach((cat) => {
     repsPlaced.add(name);
     const b = document.createElement('button');
     b.className = 'chip';
-    b.innerHTML = `${esc(name)}<span class="n">${pts.length}</span>`;
+    b.innerHTML = `${esc(disp(name))}<span class="n">${pts.length}</span>`;
     b.onclick = () => { current = name; view = 'growth'; setHash(); render(); };
     b.dataset.name = name;
     g.querySelector('.chips').appendChild(b);
@@ -392,7 +393,7 @@ if (repsLeft.length) { // 부위를 못 찾은 횟수 운동
   g.innerHTML = `<div class="gname"><i class="dot" style="background:${css('--c-other')}"></i>횟수 운동</div><div class="chips"></div>`;
   repsLeft.slice().sort((a, b) => ko(a[0], b[0])).forEach(([name, pts]) => {
     const b = document.createElement('button');
-    b.className = 'chip'; b.innerHTML = `${esc(name)}<span class="n">${pts.length}</span>`;
+    b.className = 'chip'; b.innerHTML = `${esc(disp(name))}<span class="n">${pts.length}</span>`;
     b.onclick = () => { current = name; view = 'growth'; setHash(); render(); };
     b.dataset.name = name; g.querySelector('.chips').appendChild(b);
   });
@@ -403,7 +404,7 @@ if (otherEx.size) { // 기타: 추이를 그릴 수 없지만 수행한 운동
   g.innerHTML = `<div class="gname"><i class="dot" style="background:${css('--c-other')}"></i>기타</div><div class="chips"></div>`;
   [...otherEx.entries()].sort((a, b) => ko(a[0], b[0])).forEach(([name, x]) => {
     const b = document.createElement('button');
-    b.className = 'chip'; b.innerHTML = `${esc(name)}<span class="n">${x.pts.length}</span>`;
+    b.className = 'chip'; b.innerHTML = `${esc(disp(name))}<span class="n">${x.pts.length}</span>`;
     b.onclick = () => { current = name; view = 'growth'; setHash(); render(); };
     b.dataset.name = name; g.querySelector('.chips').appendChild(b);
   });
@@ -437,7 +438,7 @@ function render() {
   destroyCharts();
   tabs.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === view));
   filters.classList.remove('open');
-  ftoggle.hidden = view !== 'growth'; ftoggle.setAttribute('aria-expanded', 'false'); ftoggle.innerHTML = `<span>운동 선택: <b>${esc(current || '')}</b></span><span aria-hidden="true">▾</span>`;
+  ftoggle.hidden = view !== 'growth'; ftoggle.setAttribute('aria-expanded', 'false'); ftoggle.innerHTML = `<span>운동 선택: <b>${esc(disp(current || ''))}</b></span><span aria-hidden="true">▾</span>`;
   filters.hidden = view !== 'growth';
   document.title = '득근득근, 핏로그 - ' + ({ growth: '운동별 성장', balance: '부위 밸런스', report: '기간 리포트', cal: '캘린더' })[view];
   if (view === 'balance') renderBalance(); else if (view === 'report') renderReport(); else if (view === 'cal') renderCalendar(); else renderGrowth();
@@ -464,7 +465,7 @@ function renderGrowth() {
   const mainTxt = mi ? mi.primary.map((id) => esc(ml[id] || id)).join(', ') : '';
   app.innerHTML = `
     <div class="ex-head">
-      <h2 class="ex-title">${esc(current)}</h2>
+      <h2 class="ex-title">${esc(disp(current))}</h2>
       <button class="chip" id="m3" aria-haspopup="dialog">근육 3D</button>
       <span class="ex-main">${mi ? `주동근 <b>${mainTxt}</b>` : '근육 정보 없음'}</span>
     </div>
@@ -481,11 +482,11 @@ function renderGrowth() {
     </div>
     <div class="card">
       <div class="chart-head">
-        <h2>${current}, 세션별 최고 무게 <span class="muted">${last.equipment === 'asis' ? '' : `총무게 / ${PLATE_LABEL[last.equipment]}`}</span></h2>
+        <h2>${esc(disp(current))}, 세션별 최고 무게 <span class="muted">${last.equipment === 'asis' ? '' : `총무게 / ${PLATE_LABEL[last.equipment]}`}</span></h2>
         <div class="key"><span><i class="fill"></i>PT</span><span><i class="free"></i>자유운동</span>${pts.some((p) => p.est) ? '<span><i class="est"></i>추정 포함 (점선)</span>' : ''}
           <button class="chip" id="tbl" aria-pressed="${showTable}">${showTable ? '표 숨기기' : '표 보기'}</button></div>
       </div>
-      <div class="cscroll"><div class="chart-box" style="--minw:640px"><canvas id="c" role="img" aria-label="${current} 세션별 최고 무게 추이"></canvas></div></div>
+      <div class="cscroll"><div class="chart-box" style="--minw:640px"><canvas id="c" role="img" aria-label="${esc(disp(current))} 세션별 최고 무게 추이"></canvas></div></div>
       <div id="table" ${showTable ? '' : 'hidden'}></div>
     </div>`;
   document.getElementById('tbl').onclick = () => setTable(!showTable);
@@ -507,7 +508,7 @@ function renderOther(name) {
   const NS = Math.max(...pts.map((p) => p.sets.length));
   app.innerHTML = `
     <div class="ex-head">
-      <h2 class="ex-title">${esc(name)}</h2>
+      <h2 class="ex-title">${esc(disp(name))}</h2>
       <span class="ex-main">${mi ? `주동근 <b>${mi.primary.map((id) => esc(ml[id] || id)).join(', ')}</b>` : '근육 정보 없음'}</span>
     </div>
     <div class="card">
@@ -526,7 +527,7 @@ function renderReps(name) {
   const mainTxt = mi ? mi.primary.map((id) => esc(ml[id] || id)).join(', ') : '';
   app.innerHTML = `
     <div class="ex-head">
-      <h2 class="ex-title">${esc(name)}</h2>
+      <h2 class="ex-title">${esc(disp(name))}</h2>
       <button class="chip" id="m3" aria-haspopup="dialog">근육 3D</button>
       <span class="ex-main">${mi ? `주동근 <b>${mainTxt}</b>` : '근육 정보 없음'}</span>
     </div>
@@ -542,11 +543,11 @@ function renderReps(name) {
     </div>
     <div class="card">
       <div class="chart-head">
-        <h2>${esc(name)}, 세션별 최고 횟수 <span class="muted">횟수 운동</span></h2>
+        <h2>${esc(disp(name))}, 세션별 최고 횟수 <span class="muted">횟수 운동</span></h2>
         <div class="key"><span><i class="fill"></i>PT</span><span><i class="free"></i>자유운동</span><span>실선 혼자 / 점선 보조 포함</span>
           <button class="chip" id="tbl" aria-pressed="${showTable}">${showTable ? '표 숨기기' : '표 보기'}</button></div>
       </div>
-      <div class="cscroll"><div class="chart-box" style="--minw:640px"><canvas id="c" role="img" aria-label="${esc(name)} 세션별 최고 횟수 추이"></canvas></div></div>
+      <div class="cscroll"><div class="chart-box" style="--minw:640px"><canvas id="c" role="img" aria-label="${esc(disp(name))} 세션별 최고 횟수 추이"></canvas></div></div>
       <div id="table" ${showTable ? '' : 'hidden'}></div>
     </div>`;
   document.getElementById('tbl').onclick = () => setTable(!showTable);
@@ -717,7 +718,7 @@ function renderBalance() {
           if (!list.length) return '';
           const sum = list.reduce((a, [, x]) => a + x.n, 0);
           return `<tr class="cat"><td colspan="4"><i class="dot" style="background:${catColor(c)}"></i> ${esc(c)}, ${sum}세트</td></tr>` +
-            list.map(([name, x]) => `<tr><td><a href="#ex=${encodeURIComponent(name)}" data-ex="${esc(name)}">${esc(name)}</a></td><td class="num">${x.n}</td>
+            list.map(([name, x]) => `<tr><td><a href="#ex=${encodeURIComponent(name)}" data-ex="${esc(name)}">${esc(disp(name))}</a></td><td class="num">${x.n}</td>
               <td><span class="barcell" style="width:${Math.max(3, Math.round((x.n / sum) * 90))}px;background:${catColor(c)}"></span>${Math.round((x.n / sum) * 100)}%</td><td>${fmtD(x.last)}</td></tr>`).join('');
         }).join('')}
         </tbody></table></div></div>
@@ -844,7 +845,7 @@ function renderReport() {
   const rows = (c) => [...exNames].filter((n) => (cur.ex.get(n) || prv.ex.get(n)).cat === c).sort(ko).map((n) => {
     const a = cur.ex.get(n), p = prv.ex.get(n);
     const d = a && p ? chg(a, p) : a ? '<span class="tag new" title="지난 기간엔 안 함">NEW</span>' : '<span class="tag skip" title="이번 기간엔 안 함">쉼</span>';
-    return `<tr${a ? '' : ' class="skipped"'}><td><a href="#ex=${encodeURIComponent(n)}" data-ex="${esc(n)}">${esc(n)}</a></td><td class="num">${val(p)}</td><td class="num">${val(a)}</td><td>${d}</td></tr>`;
+    return `<tr${a ? '' : ' class="skipped"'}><td><a href="#ex=${encodeURIComponent(n)}" data-ex="${esc(n)}">${esc(disp(n))}</a></td><td class="num">${val(p)}</td><td class="num">${val(a)}</td><td>${d}</td></tr>`;
   }).join('');
 
   const exGridHTML = () => {
@@ -951,7 +952,7 @@ function renderRange() {
   keys.forEach((k, i) => { for (const [name, m] of get(k).ex) { const x = ex.get(name) || { cat: m.cat, n: 0, vol: 0, first: null, last: null }; x.n += m.n; x.vol += m.vol; if (k === keys[0]) x.first = m.vol; if (k === keys.at(-1)) x.last = m.vol; ex.set(name, x); } });
   const exRows = (c) => [...ex].filter(([, x]) => x.cat === c).sort((a, b) => ko(a[0], b[0])).map(([name, x]) => {
     const d = n < 2 ? '-' : x.first != null && x.last != null ? delta(x.last, x.first, fmtVol).replace('지난 기간과 같음', '같음') : x.last != null ? '끝 달에 새로 함' : x.first != null ? '끝 달엔 안 함' : '중간 달에만 함';
-    return `<tr><td><a href="#ex=${encodeURIComponent(name)}" data-ex="${esc(name)}">${esc(name)}</a></td><td class="num">${x.n}</td><td class="num">${fmtVol(x.vol)}</td><td class="num">${x.first != null ? fmtVol(x.first) : '-'}</td><td class="num">${x.last != null ? fmtVol(x.last) : '-'}</td><td>${d}</td></tr>`;
+    return `<tr><td><a href="#ex=${encodeURIComponent(name)}" data-ex="${esc(name)}">${esc(disp(name))}</a></td><td class="num">${x.n}</td><td class="num">${fmtVol(x.vol)}</td><td class="num">${x.first != null ? fmtVol(x.first) : '-'}</td><td class="num">${x.last != null ? fmtVol(x.last) : '-'}</td><td>${d}</td></tr>`;
   }).join('');
   const opt = (sel) => all.slice().reverse().map((k) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${mlabel(k)}</option>`).join('');
 
@@ -1044,7 +1045,7 @@ function renderCalendar() {
       <div class="dn">${d}</div>${inf ? `${list.map((s) => `<a class="nl" href="${esc(s.url)}" target="_blank" rel="noopener" title="노션 열기" aria-label="${fmtD(date)} 노션 열기">↗</a>`).join('')}
       <div class="dk">${inf.kinds.map((k) => k === 'PT' ? esc(k) : `<span class="kfree">${esc(k)}</span>`).join(' ')} ${inf.sets ? inf.sets + '세트' : fut ? '일정' : '기록 없음'}</div>
       <div class="stack">${cats.map((c) => `<i style="flex:${inf.cat[c]};background:${catColor(c)}"></i>`).join('')}</div>
-      <div class="dc">${list.flatMap((s) => s.exercises).filter((e) => e.sets.length).map((e) => `<span title="${esc(e.name)}"><i class="dot" style="background:${catColor(e.categories[0] || '기타')}"></i>${e.chainedTo != null ? '+ ' : ''}${esc(e.name)}</span>`).join('')}</div>` : ''}</div>`;
+      <div class="dc">${list.flatMap((s) => s.exercises).filter((e) => e.sets.length).map((e) => `<span title="${esc(disp(e.name))}"><i class="dot" style="background:${catColor(e.categories[0] || '기타')}"></i>${e.chainedTo != null ? '+ ' : ''}${esc(disp(e.name))}</span>`).join('')}</div>` : ''}</div>`;
   }
   const detail = sel ? (() => {
     const list = byDate.get(sel), inf = info(list), exs = list.flatMap((s) => s.exercises), NS = Math.max(1, ...exs.map((e) => e.sets.length));
@@ -1054,7 +1055,7 @@ function renderCalendar() {
         return tot ? `<div class="gauge"><div class="gbar" role="img" aria-label="부위별 운동 비율">${cs.map((c) => `<i style="flex:${inf.cat[c]};background:${catColor(c)}" title="${esc(c)} ${pc(c)}%">${pc(c) >= 9 ? pc(c) + '%' : ''}</i>`).join('')}</div>
         <div class="glegend">${cs.map((c) => `<span><i class="cs-dot" style="background:${catColor(c)}"></i>${esc(c)} <b>${pc(c)}%</b> <span class="muted">${inf.cat[c]}세트</span></span>`).join('')}</div></div>` : ''; })()}
       <div class="tscroll"><table class="sets"><thead><tr><th>운동</th>${Array.from({ length: NS }, (_, i) => `<th class="sc">${i + 1}세트</th>`).join('')}</tr></thead><tbody>
-      ${exs.map((e) => `<tr><td><i class="dot" style="background:${catColor(e.categories[0] || '기타')}"></i> ${e.chainedTo != null ? '+ ' : ''}${byEx.has(e.name) && !e.combo && e.chainedTo == null ? `<a href="#ex=${encodeURIComponent(e.name)}" data-ex="${esc(e.name)}">${esc(e.name)}</a>` : esc(e.name)}</td>
+      ${exs.map((e) => `<tr><td><i class="dot" style="background:${catColor(e.categories[0] || '기타')}"></i> ${e.chainedTo != null ? '+ ' : ''}${byEx.has(e.name) && !e.combo && e.chainedTo == null ? `<a href="#ex=${encodeURIComponent(e.name)}" data-ex="${esc(e.name)}">${esc(disp(e.name))}</a>` : esc(disp(e.name))}</td>
         ${Array.from({ length: NS }, (_, i) => `<td class="sc">${e.sets[i] ? esc(e.sets[i].raw) : ''}</td>`).join('')}</tr>`).join('')}
       </tbody></table></div>
       ${list.map((s) => { const sm = window.WF_SUMMARY?.[s.id]; return sm ? `<div class="aisum"><h3>🤖 AI 요약</h3>${sm.map((l) => `<div class="sl">${l.map(([t, c, b]) => `<span class="${c === 'red' ? 'c-red' : c === 'blue' ? 'c-blue' : ''}${b ? ' b' : ''}">${esc(t)}</span>`).join('')}</div>`).join('')}</div>` : ''; }).join('')}</div>`;
