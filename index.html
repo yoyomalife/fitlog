@@ -1045,7 +1045,7 @@ function renderCalendar() {
       <div class="dn">${d}</div>${inf ? `${list.map((s) => `<a class="nl" href="${esc(s.url)}" target="_blank" rel="noopener" title="노션 열기" aria-label="${fmtD(date)} 노션 열기">↗</a>`).join('')}
       <div class="dk">${inf.kinds.map((k) => k === 'PT' ? esc(k) : `<span class="kfree">${esc(k)}</span>`).join(' ')} ${inf.sets ? inf.sets + '세트' : fut ? '일정' : '기록 없음'}</div>
       <div class="stack">${cats.map((c) => `<i style="flex:${inf.cat[c]};background:${catColor(c)}"></i>`).join('')}</div>
-      <div class="dc">${list.flatMap((s) => s.exercises).filter((e) => e.sets.length).map((e) => `<span title="${esc(disp(e.name))}"><i class="dot" style="background:${catColor(e.categories[0] || '기타')}"></i>${e.chainedTo != null ? '+ ' : ''}${esc(disp(e.name))}</span>`).join('')}</div>` : ''}</div>`;
+      <div class="dc">${list.flatMap((s) => s.exercises).filter((e) => e.sets.length).map((e) => `<span title="${esc(disp(e.name))} (${esc(e.categories.join(', ') || '기타')})"><i class="dot" style="background:${catColor(e.categories[0] || '기타')}"></i>${e.chainedTo != null ? '+ ' : ''}${esc(disp(e.name))}</span>`).join('')}</div>` : ''}</div>`;
   }
   const detail = sel ? (() => {
     const list = byDate.get(sel), inf = info(list), exs = list.flatMap((s) => s.exercises), NS = Math.max(1, ...exs.map((e) => e.sets.length));
