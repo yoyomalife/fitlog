@@ -177,6 +177,8 @@ window.WF_MUSCLES = {
     "calf"
    ]
   },
+  "데드리프트-스티프": {"primary": ["hamstring", "gmax"], "secondary": ["erector", "lat", "trap", "forearm", "adductor"]},
+  "데드리프트-덤벨-스티프": {"primary": ["hamstring", "gmax"], "secondary": ["erector", "lat", "trap", "forearm", "adductor"]},
   "데드리프트": {
    "primary": [
     "gmax",
@@ -362,6 +364,7 @@ window.WF_MUSCLES = {
     "triceps"
    ]
   },
+  "벤치프레스-스미스-인클라인": {"primary": ["pec", "delt_f"], "secondary": ["triceps"]},
   "벤치프레스-스미스": {
    "primary": [
     "pec"
@@ -587,6 +590,8 @@ window.WF_MUSCLES = {
     "forearm"
    ]
   },
+  "삼두 푸쉬다운-일자바": {"primary": ["triceps"], "secondary": ["forearm"]},
+  "삼두 푸쉬다운-밧줄": {"primary": ["triceps"], "secondary": ["forearm"]},
   "삼두 푸쉬다운": {
    "primary": [
     "triceps"
