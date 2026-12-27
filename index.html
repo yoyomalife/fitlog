@@ -1028,7 +1028,7 @@ function renderCalendar() {
   const months = []; for (let k = first; k <= latest; k = addMonth(k, 1)) months.push(k);
   const mk = cmonth && months.includes(cmonth) ? cmonth : latest;
   const [Y, M] = mk.split('-').map(Number);
-  const lead = (new Date(Date.UTC(Y, M - 1, 1)).getUTCDay() + 6) % 7, dim = new Date(Date.UTC(Y, M, 0)).getUTCDate(); // 월요일 시작
+  const lead = new Date(Date.UTC(Y, M - 1, 1)).getUTCDay(), dim = new Date(Date.UTC(Y, M, 0)).getUTCDate(); // 일요일 시작
   const today = new Date(); const todayK = `${today.getFullYear()}-${pad2(today.getMonth() + 1)}-${pad2(today.getDate())}`;
   const mDays = [...byDate.keys()].filter((d) => d.startsWith(mk) && info(byDate.get(d)).sets > 0).sort(); // 기록 있는 날만
   const mInfo = info(mDays.flatMap((d) => byDate.get(d)));
@@ -1079,7 +1079,7 @@ function renderCalendar() {
     </div>
     <div class="hlegend" aria-label="부위별 범례">${CATS.filter((c) => mInfo.cat[c]).map((c) => `<span><i class="cs-dot" style="background:${catColor(c)}"></i>${esc(c)} <b>${mInfo.cat[c]}세트</b></span>`).join('')}</div>
     <div class="card calwrap"><div class="calmain"><div class="cal" role="grid" aria-label="${String(Y).slice(2)}.${String(M).padStart(2, '0')} 운동 캘린더">
-      ${['월', '화', '수', '목', '금', '토', '일'].map((w) => `<div class="wd">${w}</div>`).join('')}${cells}</div></div></div>
+      ${['일', '월', '화', '수', '목', '금', '토'].map((w) => `<div class="wd">${w}</div>`).join('')}${cells}</div></div></div>
     ${detail}`;
   const go = (m, d) => { cmonth = m === latest ? null : m; cday = d || null; setHash(); render(); };
   document.getElementById('cprev').onclick = () => go(addMonth(mk, -1));
