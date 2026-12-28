@@ -82,6 +82,19 @@ window.WF_MUSCLES = {
     "calf"
    ]
   },
+  "스쿼트-원판": {
+   "primary": [
+    "quad",
+    "gmax"
+   ],
+   "secondary": [
+    "adductor",
+    "hamstring",
+    "erector",
+    "abs",
+    "calf"
+   ]
+  },
   "스쿼트-짧은바벨": {
    "primary": [
     "quad",
