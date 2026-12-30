@@ -363,7 +363,7 @@ const tabs = document.getElementById('tabs');
 [['cal', '📅 캘린더'], ['growth', '📈 운동별 성장'], ['balance', '⚖️ 부위 밸런스'], ['report', '📊 기간 리포트']].forEach(([id, label]) => {
   const b = document.createElement('button');
   b.className = 'tab'; b.textContent = label; b.dataset.view = id; b.setAttribute('role', 'tab');
-  b.onclick = () => { view = id; setHash(); render(); };
+  b.onclick = () => { view = id; if (id === 'cal') cmonth = cday = null; setHash(); render(); }; // 캘린더는 열 때마다 오늘부터
   tabs.appendChild(b);
 });
 
@@ -1026,14 +1026,15 @@ function renderCalendar() {
   };
   const first = D.sessions[0].date.slice(0, 7), latest = D.sessions.at(-1).date.slice(0, 7);
   const months = []; for (let k = first; k <= latest; k = addMonth(k, 1)) months.push(k);
-  const mk = cmonth && months.includes(cmonth) ? cmonth : latest;
+  const today = new Date(); const todayK = `${today.getFullYear()}-${pad2(today.getMonth() + 1)}-${pad2(today.getDate())}`;
+  const thisM = todayK.slice(0, 7) > latest ? latest : todayK.slice(0, 7) < first ? first : todayK.slice(0, 7); // 이번 달 (기록 범위 밖이면 가장 가까운 달)
+  const want = cmonth || cday?.slice(0, 7), mk = months.includes(want) ? want : thisM;
+  const day = cday || (cmonth ? null : todayK); // 달도 날짜도 고르지 않았으면 오늘 (주소에는 남기지 않아 다음 날 열어도 그날이 뜸)
   const [Y, M] = mk.split('-').map(Number);
   const lead = new Date(Date.UTC(Y, M - 1, 1)).getUTCDay(), dim = new Date(Date.UTC(Y, M, 0)).getUTCDate(); // 일요일 시작
-  const today = new Date(); const todayK = `${today.getFullYear()}-${pad2(today.getMonth() + 1)}-${pad2(today.getDate())}`;
   const mDays = [...byDate.keys()].filter((d) => d.startsWith(mk) && info(byDate.get(d)).sets > 0).sort(); // 기록 있는 날만
   const mInfo = info(mDays.flatMap((d) => byDate.get(d)));
-  const sel = cday && cday.startsWith(mk) && byDate.has(cday) ? cday : null;
-  const thisM = todayK.slice(0, 7) > latest ? latest : todayK.slice(0, 7) < first ? first : todayK.slice(0, 7); // 이번 달 (기록 범위 밖이면 가장 가까운 달)
+  const sel = day && day.startsWith(mk) && byDate.has(day) ? day : null;
 
   let cells = '';
   for (let i = 0; i < lead; i++) cells += '<div class="day off"></div>';
@@ -1081,7 +1082,7 @@ function renderCalendar() {
     <div class="card calwrap"><div class="calmain"><div class="cal" role="grid" aria-label="${String(Y).slice(2)}.${String(M).padStart(2, '0')} 운동 캘린더">
       ${['일', '월', '화', '수', '목', '금', '토'].map((w) => `<div class="wd">${w}</div>`).join('')}${cells}</div></div></div>
     ${detail}`;
-  const go = (m, d) => { cmonth = m === latest ? null : m; cday = d || null; setHash(); render(); };
+  const go = (m, d) => { cmonth = m === thisM && !d ? null : m; cday = d || null; setHash(); render(); };
   document.getElementById('cprev').onclick = () => go(addMonth(mk, -1));
   document.getElementById('cnext').onclick = () => go(addMonth(mk, 1));
   document.getElementById('creport').onclick = () => { view = 'report'; rperiod = 'month'; rrange = false; rfrom = rto = null; rsel = mk; setHash(); render(); window.scrollTo(0, 0); };
