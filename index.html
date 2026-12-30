@@ -133,8 +133,6 @@
     h1 { font-size: 28px; }
     .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .tiles:has(> .tile:nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .donut svg { width: 96px; height: 96px; }
-    .caltiles .tile { min-height: 118px; }
     .card.tile { padding: 12px 10px; }
     .tile .value { font-size: 20px; }
     .tile .label, .tile .sub { font-size: 11px; }
@@ -165,25 +163,23 @@
   table.cmp.m th:nth-child(2), table.cmp.m td:nth-child(2) { width: 104px; }
   table.cmp td:first-child { overflow: hidden; text-overflow: ellipsis; }
   .barcell { display: inline-block; height: 6px; border-radius: 3px; vertical-align: middle; margin-right: 8px; }
-  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-  .cal .wd { font-size: 12px; color: var(--text-secondary); text-align: center; padding: 2px 0 4px; }
-  .day { min-height: 110px; border: 1px solid var(--border); border-radius: 10px; padding: 6px 7px; font-size: 12px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .cal .wd { font-size: 12px; color: var(--text-secondary); text-align: center; padding: 0 0 2px; }
+  .calsum { display: flex; align-items: baseline; gap: 14px; margin: 0 4px 8px; font-size: 14px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .calsum b { color: var(--text-primary); font-weight: 700; }
+  .calsum .big { font-size: 17px; }
+  .calsum .end { margin-left: auto; }
+  .calbar { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; margin: 0 4px 14px; background: var(--grid); }
+  .calbar i { display: block; min-width: 3px; }
   .calwrap { display: flex; gap: 18px; align-items: flex-start; }
-  .calmain { flex: 1; min-width: 0; }
+  .calmain { flex: 1; width: 100%; min-width: 0; }
   .catside { flex: none; width: 150px; display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
   .cs-title { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
   .cs-row { display: flex; align-items: center; gap: 8px; font-size: 14px; }
   .cs-row b { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
   .cs-dot { width: 14px; height: 14px; border-radius: 4px; flex: none; }
   @media (max-width: 760px) { .calwrap { flex-direction: column; } .catside { width: 100%; flex-direction: row; flex-wrap: wrap; gap: 6px 16px; } .cs-title { width: 100%; } .cs-row b { margin-left: 4px; } }
-  .tile.donut { display: flex; align-items: center; justify-content: center; padding: 8px 12px; }
-  .caltiles .tile { min-height: 126px; }
-  .caltiles .tile:not(.donut) { display: flex; flex-direction: column; justify-content: center; }
-  .donut svg { width: 108px; height: 108px; display: block; }
-  @media (max-width: 760px) { .caltiles .tile { min-height: 118px; } .donut svg { width: 96px; height: 96px; } }
-  .donut .dc-n { font-size: 15px; font-weight: 650; fill: var(--text-primary); font-variant-numeric: tabular-nums; }
-  .donut .dc-l { font-size: 8px; fill: var(--text-secondary); }
-  .hlegend { display: flex; flex-wrap: nowrap; gap: 6px 16px; overflow-x: auto; white-space: nowrap; margin: 0 0 12px; padding: 2px 4px; font-size: 13px; scrollbar-width: none; }
+  .hlegend { display: flex; flex-wrap: nowrap; gap: 6px 16px; overflow-x: auto; white-space: nowrap; margin: 12px 0 0; padding: 2px 4px; font-size: 13px; scrollbar-width: none; }
   .hlegend::-webkit-scrollbar { display: none; }
   .hlegend span { display: inline-flex; align-items: center; gap: 6px; flex: none; }
   .hlegend .cs-dot { width: 12px; height: 12px; }
@@ -193,25 +189,21 @@
   .glegend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 13px; }
   .glegend span { display: inline-flex; align-items: center; gap: 6px; }
   .glegend .cs-dot { width: 12px; height: 12px; }
-  .day { position: relative; }
-  .day.off { border-color: transparent; }
-  .day .nl { position: absolute; top: 4px; right: 5px; font-size: 12px; line-height: 1; color: var(--text-secondary); text-decoration: none; padding: 2px 4px; border-radius: 6px; }
-  .day .nl:hover, .day .nl:focus-visible { color: var(--text-primary); background: var(--series-1-soft); outline: none; }
-  .day .dn { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-  .day.today .dn { color: var(--surface-1); background: var(--accent); border-radius: 999px; width: 20px; height: 20px; display: grid; place-items: center; }
-  .day.has { cursor: pointer; background: var(--series-1-soft); }
-  .day.has.free { background: color-mix(in srgb, var(--free) 14%, transparent); }
-  .day .dk .kfree { color: var(--free); }
-  .day.future { background: rgba(242, 166, 0, 0.16); border-color: rgba(242, 166, 0, 0.45); }
-  .day.has:hover, .day.has:focus-visible { border-color: var(--text-secondary); outline: none; }
-  .day.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-  .day .dk { font-weight: 600; font-size: 12px; }
-  .day .stack { display: flex; height: 6px; border-radius: 3px; overflow: hidden; gap: 1px; }
-  .day .stack i { display: block; min-width: 3px; }
-  .day .dc { display: flex; flex-direction: column; gap: 3px; color: var(--text-primary); font-size: 12px; line-height: 1.25; margin-top: 2px; }
+  .day { min-width: 0; min-height: 124px; padding: 6px 4px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; }
+  .day .ring { position: relative; flex: none; width: 40px; height: 40px; display: grid; place-items: center; }
+  .day .ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .day .dn { font-size: 14px; color: var(--text-secondary); font-variant-numeric: tabular-nums; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; }
+  .day.has { cursor: pointer; }
+  .day.has .dn { color: var(--text-primary); font-weight: 700; }
+  .day.today .dn { color: var(--surface-1); background: var(--accent); font-weight: 700; }
+  .day .dk { font-size: 11px; line-height: 14px; white-space: nowrap; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .day.free .dk { color: var(--free); font-weight: 700; }
+  .day.has:hover, .day.sel { background: var(--grid); }
+  .day.has:focus-visible { outline: 2px solid var(--series-1); outline-offset: -2px; }
+  .day .dc { align-self: stretch; display: flex; flex-direction: column; gap: 3px; color: var(--text-primary); font-size: 12px; line-height: 1.25; margin-top: 4px; padding: 0 4px; }
   .day .dc span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .day .dc .dot { width: 7px; height: 7px; margin-right: 4px; }
-  @media (max-width: 640px) { .day { min-height: 64px; padding: 4px; } .day .dc { display: none; } .day .dk { font-size: 11px; } }
+  @media (max-width: 760px) { .cal { gap: 2px; } .day { min-height: 0; height: 58px; padding: 2px 0; gap: 0; } .day .dc { display: none; } .card.calwrap { padding: 12px 8px 8px; } }
   .tscroll { overflow-x: auto; }
   .cscroll { overflow-x: auto; }
   .chart-box { min-width: var(--minw, 0); }
@@ -346,7 +338,8 @@ for (const s of D.sessions) for (const e of s.exercises) if (!e.combo && e.chain
 const filters = document.getElementById('filters'), ftoggle = document.getElementById('ftoggle');
 ftoggle.onclick = () => { const o = filters.classList.toggle('open'); ftoggle.setAttribute('aria-expanded', o); };
 const hp = new URLSearchParams(location.hash.slice(1));
-let view = ['balance', 'report', 'cal'].includes(hp.get('v')) ? hp.get('v') : 'growth';
+const viewOf = (q) => (['balance', 'report', 'cal'].includes(q.get('v')) ? q.get('v') : q.has('ex') ? 'growth' : 'cal'); // 주소에 화면이 없으면 캘린더
+let view = viewOf(hp);
 let rperiod = ['month', 'year'].includes(hp.get('r')) ? hp.get('r') : 'week';
 let rfrom = /^\d{4}-\d\d$/.test(hp.get('from')) ? hp.get('from') : null, rto = /^\d{4}-\d\d$/.test(hp.get('to')) ? hp.get('to') : null;
 let rrange = rperiod === 'month' && (hp.has('from') || hp.has('to')); // 월간 기간 비교 모드
@@ -1033,29 +1026,39 @@ function renderCalendar() {
   const [Y, M] = mk.split('-').map(Number);
   const lead = new Date(Date.UTC(Y, M - 1, 1)).getUTCDay(), dim = new Date(Date.UTC(Y, M, 0)).getUTCDate(); // 일요일 시작
   const mDays = [...byDate.keys()].filter((d) => d.startsWith(mk) && info(byDate.get(d)).sets > 0).sort(); // 기록 있는 날만
-  const mInfo = info(mDays.flatMap((d) => byDate.get(d)));
+  const mSes = mDays.flatMap((d) => byDate.get(d)), mInfo = info(mSes), mCats = CATS.filter((c) => mInfo.cat[c]);
   const sel = day && day.startsWith(mk) && byDate.has(day) ? day : null;
 
+  // 날짜를 두르는 부위 색 링. 기록이 없으면 점선 (예정은 노랑, 기록 없음은 회색)
+  const ring = (inf, cats, fut) => {
+    const R = 18, C = 2 * Math.PI * R, arc = (color, dash, off = 0) => `<circle cx="20" cy="20" r="${R}" fill="none" stroke="${color}" stroke-width="3.5" stroke-dasharray="${dash}" stroke-dashoffset="${-off}"/>`;
+    const tot = cats.reduce((a, c) => a + inf.cat[c], 0), gap = cats.length > 1 ? 1.5 : 0; let off = 0;
+    const arcs = tot ? cats.map((c) => { const len = (inf.cat[c] / tot) * C, el = arc(catColor(c), `${Math.max(1, len - gap)} ${C}`, off); off += len; return el; }).join('')
+      : inf.sets ? arc(catColor('기타'), `${C} 0`) : arc(fut ? 'var(--c4)' : 'var(--c-other)', `${C / 24} ${C / 24}`);
+    return `<svg viewBox="0 0 40 40" aria-hidden="true"><g transform="rotate(-90 20 20)">${arcs}</g></svg>`;
+  };
   let cells = '';
   for (let i = 0; i < lead; i++) cells += '<div class="day off"></div>';
   for (let d = 1; d <= dim; d++) {
     const date = `${mk}-${pad2(d)}`, list = byDate.get(date), inf = list && info(list);
     const cats = inf ? CATS.filter((c) => inf.cat[c]) : [];
     const fut = inf && date > todayK && !inf.sets;
-    cells += `<div class="day${inf ? ' has' : ''}${inf && inf.kinds.every((k) => k !== 'PT') ? ' free' : ''}${fut ? ' future' : ''}${date === todayK ? ' today' : ''}${date === sel ? ' sel' : ''}"${inf ? ` data-d="${date}" role="button" tabindex="0" aria-label="${fmtD(date)} 운동 ${inf.sets}세트"` : ''}>
-      <div class="dn">${d}</div>${inf ? `${list.map((s) => `<a class="nl" href="${esc(s.url)}" target="_blank" rel="noopener" title="노션 열기" aria-label="${fmtD(date)} 노션 열기">↗</a>`).join('')}
-      <div class="dk">${inf.kinds.map((k) => k === 'PT' ? esc(k) : `<span class="kfree">${esc(k)}</span>`).join(' ')} ${inf.sets ? inf.sets + '세트' : fut ? '일정' : '기록 없음'}</div>
-      <div class="stack">${cats.map((c) => `<i style="flex:${inf.cat[c]};background:${catColor(c)}"></i>`).join('')}</div>
+    const state = !inf ? '' : inf.sets ? `${inf.sets}세트` : fut ? '일정' : '기록 없음';
+    cells += `<div class="day${inf ? ' has' : ''}${inf && inf.kinds.every((k) => k !== 'PT') ? ' free' : ''}${date === todayK ? ' today' : ''}${date === sel ? ' sel' : ''}"${inf ? ` data-d="${date}" role="button" tabindex="0" aria-label="${fmtD(date)} ${esc(inf.kinds.join(', '))} ${state}"` : ''}>
+      <div class="ring">${inf ? ring(inf, cats, fut) : ''}<span class="dn">${d}</span></div>${inf ? `
+      <div class="dk">${state === '기록 없음' ? '없음' : state}</div>
       <div class="dc">${list.flatMap((s) => s.exercises).filter((e) => e.sets.length).map((e) => `<span title="${esc(disp(e.name))} (${esc(e.categories.join(', ') || '기타')})"><i class="dot" style="background:${catColor(e.categories[0] || '기타')}"></i>${e.chainedTo != null ? '+ ' : ''}${esc(disp(e.name))}</span>`).join('')}</div>` : ''}</div>`;
   }
   const detail = sel ? (() => {
     const list = byDate.get(sel), inf = info(list), exs = list.flatMap((s) => s.exercises), NS = Math.max(1, ...exs.map((e) => e.sets.length));
-    return `<div class="card" style="margin-top:12px"><div class="chart-head" id="cdetail"><h2>${fmtD(sel)}</h2>
-      <span class="muted">${inf.sets}세트</span></div>
+    return `<div class="card" id="cdetail" style="margin-top:12px"><div class="chart-head"><h2>${fmtD(sel)}</h2>
+      <span class="muted">${esc(inf.kinds.join(', '))}${inf.sets ? ` ${inf.sets}세트` : ''}</span>
+      <span style="margin-left:auto;display:flex;gap:6px">${list.map((s) => `<a class="chip" style="text-decoration:none" href="${esc(s.url)}" target="_blank" rel="noopener">노션 열기 ↗</a>`).join('')}</span></div>
+      ${inf.sets ? '' : `<div class="muted">${sel > todayK ? '예정된 운동이에요.' : '아직 운동 기록이 없어요.'}</div>`}
       ${(() => { const cs = CATS.filter((c) => inf.cat[c]), tot = cs.reduce((a, c) => a + inf.cat[c], 0), pc = (c) => Math.round((inf.cat[c] / tot) * 100);
         return tot ? `<div class="gauge"><div class="gbar" role="img" aria-label="부위별 운동 비율">${cs.map((c) => `<i style="flex:${inf.cat[c]};background:${catColor(c)}" title="${esc(c)} ${pc(c)}%">${pc(c) >= 9 ? pc(c) + '%' : ''}</i>`).join('')}</div>
         <div class="glegend">${cs.map((c) => `<span><i class="cs-dot" style="background:${catColor(c)}"></i>${esc(c)} <b>${pc(c)}%</b> <span class="muted">${inf.cat[c]}세트</span></span>`).join('')}</div></div>` : ''; })()}
-      <div class="tscroll"><table class="sets"><thead><tr><th>운동</th>${Array.from({ length: NS }, (_, i) => `<th class="sc">${i + 1}세트</th>`).join('')}</tr></thead><tbody>
+      <div class="tscroll"${exs.length ? '' : ' hidden'}><table class="sets"><thead><tr><th>운동</th>${Array.from({ length: NS }, (_, i) => `<th class="sc">${i + 1}세트</th>`).join('')}</tr></thead><tbody>
       ${exs.map((e) => `<tr><td><i class="dot" style="background:${catColor(e.categories[0] || '기타')}"></i> ${e.chainedTo != null ? '+ ' : ''}${byEx.has(e.name) && !e.combo && e.chainedTo == null ? `<a href="#ex=${encodeURIComponent(e.name)}" data-ex="${esc(e.name)}">${esc(disp(e.name))}</a>` : esc(disp(e.name))}</td>
         ${Array.from({ length: NS }, (_, i) => `<td class="sc">${e.sets[i] ? esc(e.sets[i].raw) : ''}</td>`).join('')}</tr>`).join('')}
       </tbody></table></div>
@@ -1070,17 +1073,11 @@ function renderCalendar() {
       <button class="chip" id="ctoday" ${mk === thisM ? 'disabled' : ''}>이번달</button>
       <button class="chip" id="creport" aria-label="${mk.slice(2).replace('-', '.')} 기간 비교 단일 월로 이동">📊 월 리포트</button>
       </div>
-    <div class="tiles caltiles">
-      <div class="card tile donut" aria-label="부위별 운동 비중">${(() => {
-        const cs = CATS.filter((c) => mInfo.cat[c]), tot = cs.reduce((a, c) => a + mInfo.cat[c], 0), R = 34, C = 2 * Math.PI * R; let off = 0;
-        if (!tot) return '<span class="muted">-</span>';
-        return `<svg viewBox="0 0 100 100" role="img" aria-label="부위별 운동 비중 도넛차트"><circle cx="50" cy="50" r="${R}" fill="none" stroke="var(--grid)" stroke-width="16"/>${cs.map((c) => { const len = (mInfo.cat[c] / tot) * C, el = `<circle cx="50" cy="50" r="${R}" fill="none" stroke="${catColor(c)}" stroke-width="16" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 50 50)" title="${esc(c)} ${Math.round((mInfo.cat[c] / tot) * 100)}% (${mInfo.cat[c]}세트)"></circle>`; off += len; return el; }).join('')}<text x="50" y="49" text-anchor="middle" class="dc-n">${tot}</text><text x="50" y="62" text-anchor="middle" class="dc-l">세트</text></svg>`; })()}</div>
-      <div class="card tile"><div class="label">운동한 날</div><div class="value">${mDays.length}일</div></div>
-      <div class="card tile"><div class="label">PT / 자유</div><div class="value">${mDays.flatMap((d) => byDate.get(d)).filter((s) => s.kind === 'PT').length} / ${mDays.flatMap((d) => byDate.get(d)).filter((s) => s.kind !== 'PT').length}</div></div>
-    </div>
-    <div class="hlegend" aria-label="부위별 범례">${CATS.filter((c) => mInfo.cat[c]).map((c) => `<span><i class="cs-dot" style="background:${catColor(c)}"></i>${esc(c)} <b>${mInfo.cat[c]}세트</b></span>`).join('')}</div>
+    <div class="calsum"><span><b class="big">${mDays.length}일</b> 운동</span><span>PT <b>${mSes.filter((s) => s.kind === 'PT').length}</b></span><span>자유 <b>${mSes.filter((s) => s.kind !== 'PT').length}</b></span><span class="end"><b class="big">${mInfo.sets}</b>세트</span></div>
+    <div class="calbar" role="img" aria-label="부위별 운동 비중">${mCats.map((c) => `<i style="flex:${mInfo.cat[c]};background:${catColor(c)}" title="${esc(c)} ${mInfo.cat[c]}세트"></i>`).join('')}</div>
     <div class="card calwrap"><div class="calmain"><div class="cal" role="grid" aria-label="${String(Y).slice(2)}.${String(M).padStart(2, '0')} 운동 캘린더">
       ${['일', '월', '화', '수', '목', '금', '토'].map((w) => `<div class="wd">${w}</div>`).join('')}${cells}</div></div></div>
+    <div class="hlegend" aria-label="부위별 범례">${mCats.map((c) => `<span><i class="cs-dot" style="background:${catColor(c)}"></i>${esc(c)} <b>${mInfo.cat[c]}세트</b></span>`).join('')}</div>
     ${detail}`;
   const go = (m, d) => { cmonth = m === thisM && !d ? null : m; cday = d || null; setHash(); render(); };
   document.getElementById('cprev').onclick = () => go(addMonth(mk, -1));
@@ -1089,7 +1086,7 @@ function renderCalendar() {
   document.getElementById('ctoday').onclick = () => go(thisM);
   document.getElementById('csel').onchange = (e) => go(e.target.value);
   app.querySelectorAll('.day.has').forEach((el) => { const pick = () => { calScroll = true; go(mk, el.dataset.d); };
-    el.querySelectorAll('a.nl').forEach((a) => { a.onclick = (ev) => ev.stopPropagation(); a.onkeydown = (ev) => ev.stopPropagation(); }); el.onclick = pick; el.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(); } }; });
+    el.onclick = pick; el.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(); } }; });
   if (calScroll) { calScroll = false; document.getElementById('cdetail')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   app.querySelectorAll('[data-ex]').forEach((a) => (a.onclick = (ev) => { ev.preventDefault(); current = a.dataset.ex; view = 'growth'; setHash(); render(); }));
 }
@@ -1114,7 +1111,7 @@ addEventListener('hashchange', () => {
   if (location.hash === lastHash) return;
   lastHash = location.hash;
   const q = new URLSearchParams(location.hash.slice(1)), ym = (v) => (/^\d{4}-\d\d$/.test(v) ? v : null);
-  view = ['balance', 'report', 'cal'].includes(q.get('v')) ? q.get('v') : 'growth';
+  view = viewOf(q);
   rperiod = ['month', 'year'].includes(q.get('r')) ? q.get('r') : 'week';
   rfrom = ym(q.get('from')); rto = ym(q.get('to'));
   rrange = rperiod === 'month' && (q.has('from') || q.has('to'));
