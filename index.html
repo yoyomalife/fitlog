@@ -1145,10 +1145,10 @@ Promise.all(['400', '500', '600', '700', '800'].map((w) => document.fonts.load(`
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
 </script>
 
-<div class="viz-root" id="lock" style="display:grid;place-items:center">
+<div class="viz-root" id="lock" style="display:none;place-items:center">
   <form id="lockf" style="display:grid;gap:12px;width:min(320px,100%);text-align:center">
     <h1 style="font-size:26px;margin:0"><span class="slogan">득근득근,</span> <span class="brand">✨핏로그✨</span></h1>
-    <input id="pw" type="password" autocomplete="current-password" placeholder="비밀번호" aria-label="비밀번호" style="font:inherit;padding:10px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary)" autofocus>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="전용 링크 또는 비밀번호" aria-label="전용 링크 또는 비밀번호" style="font:inherit;padding:10px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary)" autofocus>
     <button class="chip" type="submit" style="padding:10px 14px;font-size:15px">열기</button>
     <div class="muted" id="lockmsg" role="status"></div>
   </form>
@@ -1158,8 +1158,14 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
   const lockEl = document.getElementById('lock'), msg = document.getElementById('lockmsg'), form = document.getElementById('lockf'), inp = document.getElementById('pw');
   const root = document.querySelector('.viz-root:not(#lock)'); root.hidden = true;
   const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  // 전용 링크(#k=비밀번호): 읽은 즉시 주소에서 지운다. # 뒤는 서버로 전송되지 않는다.
+  const keyOf = (s) => { const m = /#k=([^&\s]+)/.exec(s); try { return m && decodeURIComponent(m[1]); } catch { return null; } };
+  const linked = keyOf(location.hash);
+  if (linked) history.replaceState(null, '', location.pathname + location.search);
+  addEventListener('hashchange', () => { if (lockEl.isConnected && keyOf(location.hash)) location.reload(); });
+  const showForm = () => { lockEl.style.display = 'grid'; inp.focus(); };
   let enc;
-  try { enc = await (await fetch('data.enc.json', { cache: 'no-cache' })).json(); } catch { msg.textContent = '데이터를 불러오지 못했어요.'; return; }
+  try { enc = await (await fetch('data.enc.json', { cache: 'no-cache' })).json(); } catch { showForm(); msg.textContent = '데이터를 불러오지 못했어요.'; return; }
   async function decrypt(pw) {
     const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
     const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(enc.salt), iterations: enc.iter, hash: 'SHA-512' }, km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
@@ -1173,11 +1179,13 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
     lockEl.remove(); root.hidden = false;
     const m = document.createElement('script'); m.textContent = document.getElementById('app-main').textContent; document.body.appendChild(m);
   }
+  if (linked) { try { await unlock(linked, true); return; } catch { msg.textContent = '링크가 맞지 않아요.'; } }
   const saved = localStorage.getItem('wf_pw');
   if (saved) { try { await unlock(saved, false); return; } catch { localStorage.removeItem('wf_pw'); } }
+  showForm();
   form.onsubmit = async (e) => {
     e.preventDefault(); msg.textContent = '확인 중…';
-    try { await unlock(inp.value, true); } catch { msg.textContent = '비밀번호가 맞지 않아요.'; inp.select(); }
+    try { await unlock(keyOf(inp.value) || inp.value, true); } catch { msg.textContent = '링크나 비밀번호가 맞지 않아요.'; inp.select(); }
   };
 })();
 </script>
